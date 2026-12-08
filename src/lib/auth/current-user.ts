@@ -5,6 +5,7 @@ import { hasSupabase } from "@/lib/db/env";
 import { supabaseServer } from "@/lib/supabase/server";
 import { resolveRole, type Role } from "./roles";
 import { verifySessionToken, ADMIN_COOKIE, CUSTOMER_COOKIE } from "./session";
+import { findAdminById } from "./admin-users";
 
 export interface AppUser {
   id: string;
@@ -35,5 +36,7 @@ export const getCurrentUser = cache(async (kind: Role): Promise<AppUser | null> 
   const store = await cookies();
   const session = verifySessionToken(store.get(kind === "admin" ? ADMIN_COOKIE : CUSTOMER_COOKIE)?.value);
   if (!session || session.role !== kind) return null;
+  // An admin removed from the dashboard loses access at once, not when the cookie expires.
+  if (kind === "admin" && !findAdminById(session.sub)) return null;
   return { id: session.sub, email: session.email, name: session.name, role: kind };
 });

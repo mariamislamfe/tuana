@@ -12,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { parsePixelIds } from "@/lib/data/store-settings";
 import { findAdminById, setAdminPassword, verifyAdminPassword } from "@/lib/auth/admin-users";
 import { rateLimit, resetRateLimit } from "@/lib/server/rate-limit";
+import { addTeamMember, removeTeamMember } from "@/lib/auth/admin-team";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
 
@@ -123,4 +124,40 @@ export async function seedSupabaseAction(): Promise<{ ok: boolean; message: stri
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Import failed." };
   }
+}
+
+// ─────────────── Admin users ───────────────
+
+export interface TeamActionState {
+  ok?: boolean;
+  message?: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export async function addAdminAction(_prev: TeamActionState, formData: FormData): Promise<TeamActionState> {
+  const me = await requireAdmin();
+  const limited = rateLimit(`add-admin:${me.id}`, 10, 15 * 60 * 1000);
+  if (!limited.ok) return { ok: false, message: `Too many attempts. Try again in ${limited.retryInMin} minutes.` };
+
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  if (!name) return { ok: false, message: "Enter their name." };
+  if (!EMAIL_RE.test(email) || email.length > 200) return { ok: false, message: "Enter a valid email address." };
+  if (password.length < 8 || password.length > 72) return { ok: false, message: "The password must be 8 to 72 characters." };
+
+  const result = await addTeamMember({ name, email, password });
+  if (result.ok) revalidatePath("/admin/settings");
+  return result;
+}
+
+export async function removeAdminAction(_prev: TeamActionState, formData: FormData): Promise<TeamActionState> {
+  const me = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { ok: false, message: "Missing admin." };
+  const result = await removeTeamMember(id, me);
+  if (result.ok) revalidatePath("/admin/settings");
+  return result;
 }
