@@ -48,10 +48,12 @@ export function QuickViewDialog({ product, open, onOpenChange }: { product: Prod
           <div className="flex flex-col p-6">
             <p className="text-[11px] uppercase tracking-wide text-ink-3">{product.brand}</p>
             <h2 className="mt-1 font-display text-2xl text-ink">{product.title}</h2>
-            <div className="mt-2 flex items-center gap-2">
-              <RatingStars rating={product.rating} />
-              <span className="text-[13px] text-ink-3">({product.reviewCount} reviews)</span>
-            </div>
+            {product.reviewCount > 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <RatingStars rating={product.rating} />
+                <span className="text-[13px] text-ink-3">({product.reviewCount} reviews)</span>
+              </div>
+            )}
             <div className="mt-3 flex items-center gap-2.5">
               <span className="text-xl font-medium text-ink">{formatCurrency(variant?.price ?? product.price)}</span>
               {product.compareAtPrice && (

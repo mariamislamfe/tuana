@@ -41,8 +41,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# dashboard uploads
-/data/uploads/
+# local demo data (orders, settings, passwords) + dashboard uploads
+/data/
 
 # Private / local files
 .env

@@ -9,6 +9,7 @@ import { CartButton } from "./cart-button";
 import { WishlistButton } from "./wishlist-button";
 import { SearchDialog } from "./search-dialog";
 import { MobileNav } from "./mobile-nav";
+import { Wordmark } from "@/components/brand/logo";
 import { groupCategories, type NavCategory } from "./nav-utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 
@@ -63,12 +64,20 @@ export function Header({ brandName, mark, categoriesLabel, links, categories }: 
             </button>
           </div>
 
-          <Link href="/" className="group flex items-center gap-2.5 font-display text-[26px] font-medium tracking-tight text-ink lg:flex-1">
-            {mark && (
+          <Link href="/" aria-label={`${brandName} — home`} className="group flex items-center lg:flex-1">
+            {mark ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={mark} alt="" className={cn("w-auto rounded-sm transition-all duration-300", scrolled ? "h-9" : "h-11")} />
+              <img src={mark} alt={brandName} className={cn("w-auto rounded-sm transition-all duration-300", scrolled ? "h-10" : "h-12")} />
+            ) : (
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full bg-brand px-4 pt-2.5 pb-1 text-white shadow-sm transition-all duration-300 group-hover:-rotate-2 group-hover:shadow-md",
+                  scrolled ? "text-[24px]" : "text-[28px]"
+                )}
+              >
+                <Wordmark />
+              </span>
             )}
-            <span className="inline-block transition-transform duration-500 group-hover:-translate-y-0.5">{brandName}</span>
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">

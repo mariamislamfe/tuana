@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
@@ -40,8 +40,27 @@ function Collage() {
 
 export function ReelShowcase({ reel }: { reel: SiteContent["home"]["reel"] }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
+  // Only fetch the video once the section is close to the viewport — it is far below the fold.
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || !reel.video) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reel.video]);
 
   if (!reel.enabled) return null;
 
@@ -62,18 +81,18 @@ export function ReelShowcase({ reel }: { reel: SiteContent["home"]["reel"] }) {
   return (
     <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 sm:py-20 lg:px-10">
       <Reveal scale>
-        <div className="relative isolate aspect-[4/5] overflow-hidden rounded-md bg-ink sm:aspect-[16/9] lg:aspect-[21/9]">
+        <div ref={frameRef} className="relative isolate aspect-[4/5] overflow-hidden rounded-[28px] bg-ink sm:aspect-[16/9] lg:aspect-[21/9]">
           {reel.video ? (
             <video
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-cover"
-              src={reel.video}
+              src={near ? reel.video : undefined}
               poster={reel.poster || undefined}
               autoPlay
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="none"
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
             />
@@ -86,7 +105,7 @@ export function ReelShowcase({ reel }: { reel: SiteContent["home"]["reel"] }) {
           <Sparkle className="absolute right-[22%] top-[34%] h-3.5 w-3.5 text-paper/70" delay={1100} />
 
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-6 sm:p-10 lg:max-w-2xl lg:p-14">
-            <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.2em] text-paper/85">
+            <p className="flex items-center gap-2 font-script text-[22px] font-bold leading-none text-paper/90">
               <Sparkle className="h-2.5 w-2.5" /> {reel.eyebrow}
             </p>
             <h2 className="text-balance font-display text-4xl leading-[1.05] text-paper sm:text-5xl lg:text-6xl">{reel.heading}</h2>

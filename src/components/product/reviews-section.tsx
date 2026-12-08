@@ -43,18 +43,22 @@ export function ReviewsSection({ product }: { product: Product }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[300px_1fr]">
         <div>
           <h2 className="font-display text-2xl text-ink">Customer Reviews</h2>
-          <div className="mt-4 flex items-center gap-3">
-            <span className="font-display text-4xl text-ink">{product.rating}</span>
-            <div>
-              <RatingStars rating={product.rating} size={16} />
-              <p className="mt-1 text-[13px] text-ink-3">Based on {product.reviewCount} reviews</p>
-            </div>
-          </div>
-          <div className="mt-5 flex flex-col gap-2">
-            {counts.map((c) => (
-              <RatingBar key={c.stars} stars={c.stars} count={c.count} total={product.reviews.length} />
-            ))}
-          </div>
+          {product.reviewCount > 0 && (
+            <>
+              <div className="mt-4 flex items-center gap-3">
+                <span className="font-display text-4xl text-ink">{product.rating}</span>
+                <div>
+                  <RatingStars rating={product.rating} size={16} />
+                  <p className="mt-1 text-[13px] text-ink-3">Based on {product.reviewCount} reviews</p>
+                </div>
+              </div>
+              <div className="mt-5 flex flex-col gap-2">
+                {counts.map((c) => (
+                  <RatingBar key={c.stars} stars={c.stars} count={c.count} total={product.reviews.length} />
+                ))}
+              </div>
+            </>
+          )}
           <Button variant="outline" className="mt-6 w-full" onClick={() => setWriteOpen(true)}>
             Write a Review
           </Button>

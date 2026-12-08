@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CouponDef } from "@/lib/services/pricing";
+import { trackAddToCart } from "@/lib/tracking";
 
 export interface CartLine {
   productId: string;
@@ -40,6 +41,7 @@ export const useCartStore = create<CartState>()(
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
       addItem: (line, quantity = 1) => {
+        trackAddToCart({ id: line.productId, title: line.title, price: line.price, quantity });
         const existing = get().items.find((i) => i.variantId === line.variantId);
         if (existing) {
           set({

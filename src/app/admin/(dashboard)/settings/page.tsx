@@ -3,6 +3,9 @@ import { ShieldCheck } from "lucide-react";
 import { getStoreSettings } from "@/lib/services/settings-service";
 import { adminUsers } from "@/lib/auth/admin-users";
 import { SettingsForm } from "@/components/admin/settings-form";
+import { ChangePasswordForm } from "@/components/admin/change-password-form";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { hasSupabase } from "@/lib/db/env";
 import { DatabaseCard } from "@/components/admin/database-card";
 import { db } from "@/lib/db";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -13,7 +16,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 export const metadata: Metadata = { title: "Settings — Admin" };
 
 export default async function AdminSettingsPage() {
-  const storeSettings = await getStoreSettings();
+  const [storeSettings, me] = await Promise.all([getStoreSettings(), requireAdmin()]);
+  // With Supabase, admins live in Supabase Auth; the hard-coded list is only the local demo account.
+  const team = hasSupabase() ? [{ id: me.id, name: me.name, email: me.email, role: "admin" }] : adminUsers;
   return (
     <div className="flex flex-col gap-6 pb-10">
       <div>
@@ -35,7 +40,7 @@ export default async function AdminSettingsPage() {
 
         <TabsContent value="team" className="max-w-2xl pt-7">
           <div className="flex flex-col divide-y divide-line rounded-md border border-line bg-paper-raised">
-            {adminUsers.map((u) => (
+            {team.map((u) => (
               <div key={u.id} className="flex items-center justify-between gap-3 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <Avatar name={u.name} />
@@ -54,7 +59,8 @@ export default async function AdminSettingsPage() {
           </p>
         </TabsContent>
 
-        <TabsContent value="security" className="max-w-2xl pt-7">
+        <TabsContent value="security" className="flex max-w-2xl flex-col gap-6 pt-7">
+          <ChangePasswordForm email={me.email} />
           <Card>
             <CardHeader><CardTitle>Session Security</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3 text-[13.5px] text-ink-2">

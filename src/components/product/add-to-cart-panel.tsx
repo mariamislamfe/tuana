@@ -59,12 +59,14 @@ export function AddToCartPanel({ product, shippingLine, returnsLine }: { product
       <p className="text-[12px] uppercase tracking-wide text-ink-3">{product.brand}</p>
       <h1 className="mt-1.5 font-display text-[30px] leading-tight text-ink sm:text-[34px]">{product.title}</h1>
 
-      <div className="mt-2.5 flex items-center gap-2">
-        <RatingStars rating={product.rating} />
-        <a href="#reviews" className="text-[13px] text-ink-3 hover:text-ink hover:underline">
-          {product.reviewCount} reviews
-        </a>
-      </div>
+      {product.reviewCount > 0 && (
+        <div className="mt-2.5 flex items-center gap-2">
+          <RatingStars rating={product.rating} />
+          <a href="#reviews" className="text-[13px] text-ink-3 hover:text-ink hover:underline">
+            {product.reviewCount} reviews
+          </a>
+        </div>
+      )}
 
       <div className="mt-4 flex items-center gap-3">
         <span className="text-2xl font-medium text-ink">{formatCurrency(variant?.price ?? product.price)}</span>

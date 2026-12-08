@@ -9,7 +9,16 @@ import { RatingStars } from "@/components/product/rating-stars";
 import { cn } from "@/lib/utils";
 import { groupCategories } from "@/components/layout/nav-utils";
 
-export function FilterSidebar({ categories, activeCategory }: { categories: Category[]; activeCategory?: string }) {
+export function FilterSidebar({
+  categories,
+  activeCategory,
+  showRating = true,
+}: {
+  categories: Category[];
+  activeCategory?: string;
+  /** Hide the rating filter while no product has reviews yet. */
+  showRating?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -103,24 +112,26 @@ export function FilterSidebar({ categories, activeCategory }: { categories: Cate
         </label>
       </div>
 
-      <div>
-        <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-ink-3">Rating</p>
-        <div className="flex flex-col gap-2">
-          {[4, 3].map((r) => (
-            <button
-              key={r}
-              onClick={() => setParam("rating", minRating === String(r) ? null : String(r))}
-              className={cn(
-                "flex w-fit items-center gap-2 rounded-xs px-1 py-0.5 text-[13px]",
-                minRating === String(r) ? "text-ink" : "text-ink-3 hover:text-ink"
-              )}
-            >
-              <RatingStars rating={r} size={13} />
-              & up
-            </button>
-          ))}
+      {(showRating || minRating) && (
+        <div>
+          <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-ink-3">Rating</p>
+          <div className="flex flex-col gap-2">
+            {[4, 3].map((r) => (
+              <button
+                key={r}
+                onClick={() => setParam("rating", minRating === String(r) ? null : String(r))}
+                className={cn(
+                  "flex w-fit items-center gap-2 rounded-xs px-1 py-0.5 text-[13px]",
+                  minRating === String(r) ? "text-ink" : "text-ink-3 hover:text-ink"
+                )}
+              >
+                <RatingStars rating={r} size={13} />
+                & up
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

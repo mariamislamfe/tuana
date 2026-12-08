@@ -1,28 +1,32 @@
 @import "tailwindcss";
 
 /*
-  Design system tokens — Tuana.
-  Palette: warm cream & mocha neutrals + a caramel-gold accent,
-  matched to the Tuana Beauty Salon mark (ivory ground, taupe/mocha
-  linework, warm gold highlight). No blue/purple "AI" gradients,
-  no glassmorphism, no heavy rounding.
+  Design system tokens — Tuana.store ("All Things Girls Love").
+  Taken from the brand's own channels: the blush-pink logo circle
+  (#F8ABBD) with a white rounded wordmark, the all-pink shop with
+  arched shelf niches, sheer pink bows and the black "you look WOW!"
+  wall script. Soft, rounded and playful — but text stays high-contrast.
 */
 :root {
-  /* Neutrals — cream to mocha */
-  --color-paper: #f8f1e4;
-  --color-paper-raised: #fdf9f1;
-  --color-surface: #efe2c9;
-  --color-line: #e6d7b9;
-  --color-line-strong: #cdb490;
-  --color-ink: #3b2e22;
-  --color-ink-2: #6b5643;
-  --color-ink-3: #9c8a72;
-  --color-ink-inverse: #fbf6ea;
+  /* Neutrals — blush whites to deep plum ink */
+  --color-paper: #fff8fa;
+  --color-paper-raised: #ffffff;
+  --color-surface: #fdeaf0;
+  --color-line: #f6d7e0;
+  --color-line-strong: #eeb6c5;
+  --color-ink: #2d1a22;
+  --color-ink-2: #6a4352;
+  --color-ink-3: #8c6876;
+  --color-ink-inverse: #fff8fa;
 
-  /* Accent — caramel gold */
-  --color-accent: #a8763f;
-  --color-accent-strong: #7c5527;
-  --color-accent-soft: #f0e0bf;
+  /* Brand pink — the logo circle */
+  --color-brand: #f8abbd;
+  --color-brand-deep: #f28aa5;
+
+  /* Accent — rose, dark enough for white text (5.4:1) */
+  --color-accent: #d14d72;
+  --color-accent-strong: #ae3559;
+  --color-accent-soft: #fde1e9;
 
   /* Status */
   --color-success: #3f6b4a;
@@ -34,18 +38,18 @@
   --color-info: #3e5c82;
   --color-info-soft: #dee6ef;
 
-  /* Elevation */
-  --shadow-xs: 0 1px 1px rgba(23, 20, 15, 0.05);
-  --shadow-sm: 0 1px 2px rgba(23, 20, 15, 0.05), 0 2px 6px rgba(23, 20, 15, 0.05);
-  --shadow-md: 0 6px 20px rgba(23, 20, 15, 0.08);
-  --shadow-lg: 0 16px 40px rgba(23, 20, 15, 0.14);
+  /* Elevation — pink-tinted */
+  --shadow-xs: 0 1px 1px rgba(120, 40, 70, 0.05);
+  --shadow-sm: 0 1px 2px rgba(120, 40, 70, 0.06), 0 2px 8px rgba(120, 40, 70, 0.06);
+  --shadow-md: 0 8px 24px rgba(120, 40, 70, 0.1);
+  --shadow-lg: 0 18px 44px rgba(120, 40, 70, 0.16);
 
-  /* Radius — restrained, editorial (not bubbly) */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 18px;
+  /* Radius — soft and rounded, like the wordmark */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
 }
 
 @theme inline {
@@ -58,6 +62,9 @@
   --color-ink-2: var(--color-ink-2);
   --color-ink-3: var(--color-ink-3);
   --color-ink-inverse: var(--color-ink-inverse);
+
+  --color-brand: var(--color-brand);
+  --color-brand-deep: var(--color-brand-deep);
 
   --color-accent: var(--color-accent);
   --color-accent-strong: var(--color-accent-strong);
@@ -72,8 +79,9 @@
   --color-info: var(--color-info);
   --color-info-soft: var(--color-info-soft);
 
-  --font-display: var(--font-cormorant), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-fredoka), "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-sans: var(--font-nunito), "Segoe UI", system-ui, sans-serif;
+  --font-script: var(--font-caveat), "Segoe Script", cursive;
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
@@ -145,7 +153,6 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -270,10 +277,75 @@ body {
 }
 .btn-sheen:hover::before { animation: sheen 0.9s ease; }
 
+/* ───────── Tuana brand motion: bows, hearts, arches, the wall sign ───────── */
+@keyframes draw {
+  from { stroke-dashoffset: var(--len, 400); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-12px) rotate(calc(var(--r, 0deg) * -1)); }
+}
+@keyframes heart-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-260px) translateX(var(--x, 0px)) scale(1.1); opacity: 0; }
+}
+@keyframes write-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18px, -14px) scale(1.08); }
+}
+
+.anim-draw path, .anim-draw ellipse, .anim-draw circle {
+  stroke-dasharray: var(--len, 400);
+  stroke-dashoffset: var(--len, 400);
+  animation: draw 1.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+.anim-sway { transform-origin: 50% 40%; animation: sway 5s ease-in-out infinite; }
+.anim-bob { animation: bob var(--t, 6s) ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.anim-pop { animation: pop-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: var(--d, 0ms); }
+.anim-blob { animation: blob 14s ease-in-out infinite; }
+.hover-wiggle:hover .wiggle-target, .hover-wiggle:hover.wiggle-target { animation: wiggle 0.5s ease; }
+
+.heart-rise {
+  position: absolute;
+  bottom: -20px;
+  animation: heart-rise var(--t, 9s) ease-in infinite;
+  animation-delay: var(--d, 0ms);
+  opacity: 0;
+}
+
+/* The "you look WOW!" wall script writes itself in once revealed. */
+.write-in { clip-path: inset(0 100% 0 0); }
+.is-visible .write-in { animation: write-in 1.6s cubic-bezier(0.65, 0, 0.35, 1) forwards; animation-delay: var(--d, 0ms); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .anim-kenburns, .anim-rise, .anim-page, .anim-twinkle, .anim-float, .anim-bump, .marquee-track, .reel-col, .slide-zoom { animation: none; }
+  .anim-kenburns, .anim-rise, .anim-page, .anim-twinkle, .anim-float, .anim-bump, .marquee-track, .reel-col, .slide-zoom,
+  .anim-sway, .anim-bob, .anim-pop, .anim-blob, .heart-rise, .wiggle-target { animation: none; }
+  .anim-draw path, .anim-draw ellipse, .anim-draw circle { animation: none; stroke-dashoffset: 0; }
+  .write-in, .is-visible .write-in { animation: none; clip-path: none; }
+  .heart-rise { display: none; }
   .btn-sheen:hover::before { animation: none; }
 }
 
@@ -282,3 +354,58 @@ body {
 .reel-col.reverse { animation-direction: reverse; }
 .reel-frame:hover .reel-col { animation-play-state: paused; }
 .slide-zoom { animation: slow-zoom 9s ease-out both; }
+
+/* Fredoka reads best a touch heavier than regular for headings. */
+@layer base {
+  h1, h2, h3 { font-weight: 500; }
+}
+
+/* ───────────── Hero: the open Tuana box ─────────────
+   Products pop out of the box once on load, then drift gently. */
+.hb-card {
+  transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r));
+  animation: hb-out 0.95s cubic-bezier(0.34, 1.35, 0.64, 1) both;
+  animation-delay: calc(250ms + var(--i) * 110ms);
+}
+@keyframes hb-out {
+  from { opacity: 0; transform: translate(-50%, 35%) rotate(0deg) scale(0.6); }
+  to { opacity: 1; transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r)); }
+}
+.hb-bob { animation: float-y 6.5s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+.hb-glow { animation: hb-glow 5s ease-in-out infinite; }
+@keyframes hb-glow {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-card, .hb-bob, .hb-glow { animation: none; }
+}
+
+/* ---- Scroll-linked sections (ScrollScene mode="pass": --p 0 -> 1 while on screen, 0.5 = resting) ---- */
+
+/* The ribbon tilts and is pulled sideways. Wider than the screen so the tilted ends never show. */
+.ribbon-scene { --p: 0.5; }
+.ribbon-scene .rb-tilt { width: 112vw; margin-inline-start: -6vw; transform: rotate(calc((var(--p) - 0.5) * -5deg)); }
+.ribbon-scene .rb-shift { transform: translateX(calc(-14vw + (var(--p) - 0.5) * -22vw)); }
+
+/* Category tiles: the photo inside drifts against the scroll. */
+.cat-scene { --p: 0.5; }
+.cat-scene .cat-img { transform: translateY(calc((var(--p) - 0.5) * -9%)) scale(1.16); }
+
+/* Banner: the photo card and the pink card behind it fan apart, the photo zooms out, the bow swings. */
+.ed-scene { --p: 0.5; }
+.ed-scene .ed-front { transform: rotate(calc(-2deg - (var(--p) - 0.5) * 6deg)); }
+.ed-scene .ed-back { transform: rotate(calc(5deg + (var(--p) - 0.5) * 10deg)) translateX(calc(4% + (var(--p) - 0.5) * 8%)); }
+.ed-scene .ed-img {
+  --t: clamp(0, (var(--p) - 0.08) / 0.38, 1);
+  transform: scale(calc(1.25 - var(--t) * 0.25));
+}
+.ed-scene .ed-bow { transform: translateX(-50%) rotate(calc((var(--p) - 0.5) * 30deg)); transform-origin: 50% 42%; }
+
+/* Feedback: on wide screens the row drifts sideways with the scroll (phones swipe it instead). */
+.fb-scene { --p: 0.5; }
+@media (min-width: 1024px) {
+  .fb-scene .fb-track { transform: translateX(calc((0.5 - var(--p)) * 140px)); }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

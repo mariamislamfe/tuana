@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { StoreSettings } from "@/lib/data/store-settings";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { updateStoreSettingsAction } from "@/app/admin/(dashboard)/settings/actions";
 import { toast } from "@/lib/store/toast-store";
@@ -17,8 +17,9 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
     formData.set("orderNotifications", orderNotifications ? "on" : "off");
     formData.set("lowStockNotifications", lowStockNotifications ? "on" : "off");
     startTransition(async () => {
-      await updateStoreSettingsAction(formData);
-      toast({ title: "Settings saved", variant: "success" });
+      const result = await updateStoreSettingsAction(formData);
+      if (result.ok) toast({ title: "Settings saved", variant: "success" });
+      else toast({ title: "Couldn't save settings", description: result.message, variant: "danger" });
     });
   }
 
@@ -50,11 +51,11 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
         <h2 className="mb-4 text-[14px] font-semibold text-ink">Shipping &amp; Tax</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <Label htmlFor="freeShippingThreshold">Free shipping over ($)</Label>
+            <Label htmlFor="freeShippingThreshold">Free shipping over (EGP)</Label>
             <Input id="freeShippingThreshold" name="freeShippingThreshold" type="number" step="0.01" defaultValue={settings.freeShippingThreshold} />
           </div>
           <div>
-            <Label htmlFor="flatShippingRate">Flat shipping rate ($)</Label>
+            <Label htmlFor="flatShippingRate">Flat shipping rate (EGP)</Label>
             <Input id="flatShippingRate" name="flatShippingRate" type="number" step="0.01" defaultValue={settings.flatShippingRate} />
           </div>
           <div>
@@ -89,6 +90,42 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
             </div>
             <Switch checked={lowStockNotifications} onCheckedChange={setLowStockNotifications} />
           </label>
+        </div>
+      </section>
+
+      <section className="border-t border-line pt-6">
+        <h2 className="text-[14px] font-semibold text-ink">Tracking pixels</h2>
+        <p className="mb-4 mt-1 text-[12.5px] text-ink-3">
+          One ID per line (up to 5 each). Leave empty to turn tracking off. The store sends page views, add to cart, checkout and
+          purchases to every pixel listed here.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="metaPixelIds">Meta Pixel IDs (Facebook / Instagram)</Label>
+            <Textarea
+              id="metaPixelIds"
+              name="metaPixelIds"
+              rows={3}
+              dir="ltr"
+              spellCheck={false}
+              placeholder="1234567890123456"
+              defaultValue={(settings.metaPixelIds ?? []).join("\n")}
+            />
+            <p className="mt-1 text-[12px] text-ink-3">Digits only — from Meta Events Manager.</p>
+          </div>
+          <div>
+            <Label htmlFor="tiktokPixelIds">TikTok Pixel IDs</Label>
+            <Textarea
+              id="tiktokPixelIds"
+              name="tiktokPixelIds"
+              rows={3}
+              dir="ltr"
+              spellCheck={false}
+              placeholder="C4ABC123DEF4567890"
+              defaultValue={(settings.tiktokPixelIds ?? []).join("\n")}
+            />
+            <p className="mt-1 text-[12px] text-ink-3">Letters and digits — from TikTok Events Manager.</p>
+          </div>
         </div>
       </section>
 

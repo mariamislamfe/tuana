@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { Sparkle } from "@/components/ui/sparkle";
+import { Heart } from "@/components/brand/ornaments";
 import type { SiteContent } from "@/lib/content/types";
 
 export function AnnouncementBar({ announcement }: { announcement: SiteContent["announcement"] }) {
   if (!announcement.enabled || !announcement.text.trim()) return null;
 
   const inner = (
-    <span className="flex items-center justify-center gap-3 px-4 py-2.5 text-center text-[12.5px] tracking-wide text-paper">
-      <Sparkle className="h-2.5 w-2.5 text-accent-soft" />
+    <span className="flex items-center justify-center gap-3 px-4 py-2.5 text-center text-[12.5px] font-semibold tracking-wide text-paper">
+      <Heart className="h-3 w-3 shrink-0 text-brand" />
       {announcement.text}
-      <Sparkle className="h-2.5 w-2.5 text-accent-soft" delay={900} />
+      <Heart className="h-3 w-3 shrink-0 text-brand" />
     </span>
   );
 

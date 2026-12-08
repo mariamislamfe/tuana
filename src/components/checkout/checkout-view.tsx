@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextImage from "next/image";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { useMounted } from "@/lib/hooks/use-mounted";
 import { calculateTotals, EXPRESS_SHIPPING, type PricingRules } from "@/lib/services/pricing";
 import { placeOrderAction } from "@/app/(storefront)/checkout/actions";
 import { toast } from "@/lib/store/toast-store";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/tracking";
 import { formatCurrency, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -31,6 +32,17 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
   const totals = calculateTotals(items, coupon, rules);
   const shipping = shippingMethod === "express" ? EXPRESS_SHIPPING : totals.shipping;
   const total = Math.round((totals.subtotal - totals.discount + shipping + totals.tax) * 100) / 100;
+
+  // InitiateCheckout once per visit to the checkout page, with what's in the bag.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (!mounted || checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout(
+      items.map((i) => ({ id: i.productId, title: i.title, price: i.price, quantity: i.quantity })),
+      total
+    );
+  }, [mounted, items, total]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,6 +75,12 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
       return;
     }
 
+    // Server-computed totals; fires once per order number.
+    trackPurchase(
+      result.order.number,
+      items.map((i) => ({ id: i.productId, title: i.title, price: i.price, quantity: i.quantity })),
+      result.order.total
+    );
     sessionStorage.setItem("tuana-last-order", JSON.stringify(result.order));
     clear();
     router.push("/checkout/confirmation");

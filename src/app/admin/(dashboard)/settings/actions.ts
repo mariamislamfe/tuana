@@ -6,22 +6,98 @@ import { updateStoreSettings } from "@/lib/services/settings-service";
 import { hasSupabase } from "@/lib/db/env";
 import { fileDb } from "@/lib/db/file-backend";
 import { supabaseDb } from "@/lib/db/supabase-backend";
+import { supabaseEnv } from "@/lib/db/env";
+import { supabaseServer } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { parsePixelIds } from "@/lib/data/store-settings";
+import { findAdminById, setAdminPassword, verifyAdminPassword } from "@/lib/auth/admin-users";
+import { rateLimit, resetRateLimit } from "@/lib/server/rate-limit";
 
-export async function updateStoreSettingsAction(formData: FormData) {
+export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
+
+export async function updateStoreSettingsAction(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
+
+  const num = (key: string) => {
+    const n = Number(formData.get(key) ?? 0);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  const numbers = {
+    freeShippingThreshold: num("freeShippingThreshold"),
+    flatShippingRate: num("flatShippingRate"),
+    taxRate: num("taxRate"),
+    lowStockThreshold: num("lowStockThreshold"),
+  };
+  if (Object.values(numbers).some((n) => n === null)) return { ok: false, message: "Shipping, tax and stock values must be 0 or more." };
+
+  const meta = parsePixelIds(String(formData.get("metaPixelIds") ?? ""), "meta");
+  if ("error" in meta) return { ok: false, message: meta.error };
+  const tiktok = parsePixelIds(String(formData.get("tiktokPixelIds") ?? ""), "tiktok");
+  if ("error" in tiktok) return { ok: false, message: tiktok.error };
+
   await updateStoreSettings({
-    storeName: String(formData.get("storeName") ?? ""),
-    supportEmail: String(formData.get("supportEmail") ?? ""),
-    currency: String(formData.get("currency") ?? "EGP"),
-    timezone: String(formData.get("timezone") ?? ""),
-    freeShippingThreshold: Number(formData.get("freeShippingThreshold") ?? 0),
-    flatShippingRate: Number(formData.get("flatShippingRate") ?? 0),
-    taxRate: Number(formData.get("taxRate") ?? 0),
-    lowStockThreshold: Number(formData.get("lowStockThreshold") ?? 0),
+    storeName: String(formData.get("storeName") ?? "").slice(0, 120),
+    supportEmail: String(formData.get("supportEmail") ?? "").slice(0, 200),
+    currency: String(formData.get("currency") ?? "EGP").slice(0, 10),
+    timezone: String(formData.get("timezone") ?? "").slice(0, 60),
+    freeShippingThreshold: numbers.freeShippingThreshold!,
+    flatShippingRate: numbers.flatShippingRate!,
+    taxRate: numbers.taxRate!,
+    lowStockThreshold: numbers.lowStockThreshold!,
     orderNotifications: formData.get("orderNotifications") === "on",
     lowStockNotifications: formData.get("lowStockNotifications") === "on",
+    metaPixelIds: meta.ids,
+    tiktokPixelIds: tiktok.ids,
   });
   revalidatePath("/admin/settings");
+  // Pixels are rendered by the storefront layout.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export interface ChangePasswordState {
+  ok?: boolean;
+  error?: string;
+}
+
+/** The signed-in admin changes their own dashboard password. */
+export async function changeAdminPasswordAction(_prev: ChangePasswordState, formData: FormData): Promise<ChangePasswordState> {
+  const admin = await requireAdmin();
+  const current = String(formData.get("currentPassword") ?? "");
+  const next = String(formData.get("newPassword") ?? "");
+  const confirm = String(formData.get("confirmPassword") ?? "");
+
+  if (!current || !next) return { error: "Fill in your current and new password." };
+  if (next.length < 8) return { error: "The new password must be at least 8 characters." };
+  if (next.length > 72) return { error: "The new password must be 72 characters or fewer." };
+  if (next !== confirm) return { error: "The new passwords don't match." };
+  if (next === current) return { error: "The new password must be different from the current one." };
+
+  const limitKey = `change-password:${admin.id}`;
+  const limit = rateLimit(limitKey, 5, 15 * 60 * 1000);
+  if (!limit.ok) return { error: `Too many attempts. Try again in ${limit.retryInMin} min.` };
+
+  if (hasSupabase()) {
+    // Check the current password with a throwaway client, so the admin's own session cookie isn't touched.
+    const verifier = createClient(supabaseEnv.url(), supabaseEnv.anonKey(), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: wrong } = await verifier.auth.signInWithPassword({ email: admin.email, password: current });
+    if (wrong) return { error: "Your current password is incorrect." };
+    // "local" ends only this check's session — the default ("global") would sign the admin out everywhere.
+    await verifier.auth.signOut({ scope: "local" });
+
+    const sb = await supabaseServer();
+    const { error } = await sb.auth.updateUser({ password: next });
+    if (error) return { error: error.message || "Couldn't change the password. Try again." };
+  } else {
+    const user = findAdminById(admin.id);
+    if (!user || !verifyAdminPassword(user, current)) return { error: "Your current password is incorrect." };
+    setAdminPassword(user, next);
+  }
+
+  resetRateLimit(limitKey);
+  return { ok: true };
 }
 
 /**

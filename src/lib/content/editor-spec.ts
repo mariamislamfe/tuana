@@ -77,20 +77,12 @@ export const CONTENT_TABS: TabSpec[] = [
             key: "hero",
             label: "Hero (top banner)",
             fields: [
-              { kind: "video", key: "video", label: "Hero video (optional)", help: "MP4 or WebM, ideally under 15MB. When set, it plays silently in a loop behind the headline instead of the slideshow." },
-              { kind: "image", key: "image", label: "Hero image", help: "Wide image — first slide, and the poster while a video loads." },
-              {
-                kind: "list",
-                key: "slides",
-                label: "More slideshow images",
-                itemTitle: "Slide",
-                fields: [{ kind: "image", key: "image", label: "Image" }],
-              },
-              { kind: "text", key: "eyebrow", label: "Small line above headline" },
+              { kind: "text", key: "eyebrow", label: "Small line above headline", help: "The products standing in the pink box are 5 of the products marked Featured (single products before boxes). The first Featured box shows as “Box of the week”." },
               { kind: "text", key: "headline", label: "Headline" },
               { kind: "textarea", key: "subtext", label: "Supporting text" },
               link("primaryCta", "Main button"),
               link("secondaryCta", "Second button"),
+              { kind: "text", key: "proof", label: "Small line under the buttons", help: "e.g. “Loved by 85K+ girls on TikTok”. Leave empty to hide." },
             ],
           },
           {
@@ -172,6 +164,29 @@ export const CONTENT_TABS: TabSpec[] = [
           },
           {
             kind: "group",
+            key: "feedback",
+            label: "Customer feedback",
+            fields: [
+              { kind: "toggle", key: "enabled", label: "Show this section" },
+              { kind: "text", key: "eyebrow", label: "Small line" },
+              { kind: "text", key: "heading", label: "Heading" },
+              { kind: "textarea", key: "body", label: "Text" },
+              {
+                kind: "list",
+                key: "items",
+                label: "Feedback",
+                itemTitle: "Feedback",
+                fields: [
+                  { kind: "image", key: "image", label: "Screenshot", help: "A screenshot of the customer's message. Crop or cover their name and photo if they haven't agreed to show them." },
+                  { kind: "textarea", key: "text", label: "Their words", help: "Optional with a screenshot (shown as a caption). Without a screenshot, this is shown as a message bubble." },
+                  { kind: "text", key: "name", label: "Name (optional)", help: "e.g. “Mariam, Shebin El Kom”. Leave empty to keep it anonymous." },
+                ],
+              },
+              link("button", "Button"),
+            ],
+          },
+          {
+            kind: "group",
             key: "newsletter",
             label: "Newsletter signup",
             fields: [
@@ -197,8 +212,12 @@ export const CONTENT_TABS: TabSpec[] = [
         fields: [
           { kind: "text", key: "name", label: "Store name", help: "Shown in the header, footer and browser tab." },
           { kind: "text", key: "tagline", label: "Tagline" },
-          { kind: "image", key: "mark", label: "Header logo (emblem)", help: "Small, roughly square — shown next to the store name in the header." },
-          { kind: "image", key: "logo", label: "Full logo", help: "Shown in the footer and on the sign-in pages." },
+          { kind: "image", key: "mark", label: "Header logo (optional)", help: "Leave empty to use the built-in pink Tuana.store wordmark." },
+          { kind: "image", key: "logo", label: "Footer logo (optional)", help: "Leave empty to use the built-in round pink badge." },
+          { kind: "text", key: "instagram", label: "Instagram link" },
+          { kind: "text", key: "tiktok", label: "TikTok link" },
+          { kind: "text", key: "whatsapp", label: "WhatsApp number", help: "With country code, digits only — e.g. 201551484645." },
+          { kind: "text", key: "address", label: "Store address" },
         ],
       },
       {

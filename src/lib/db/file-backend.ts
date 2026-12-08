@@ -10,12 +10,12 @@ import { generateMockOrders } from "@/lib/data/orders";
 import type { Db } from "./types";
 
 /** Local demo storage: JSON files in `data/`, seeded from `lib/data/*`. */
-const products = persistedStore<Product[]>("products", 1, seedProducts);
-const categories = persistedStore<Category[]>("categories", 1, seedCategories);
+const products = persistedStore<Product[]>("products", 2, seedProducts);
+const categories = persistedStore<Category[]>("categories", 4, seedCategories);
 const coupons = persistedStore<Coupon[]>("coupons", 1, seedCoupons);
 const settings = persistedStore<StoreSettings>("store-settings", 1, defaultSettings);
 const content = persistedStore<Partial<SiteContent>>("site-content", 1, () => ({}));
-const orders = persistedStore<Order[]>("orders", 1, () => generateMockOrders(seedProducts()));
+const orders = persistedStore<Order[]>("orders", 2, () => generateMockOrders(seedProducts()));
 
 type Store<T> = { get(): T[]; save(): void };
 
@@ -58,7 +58,7 @@ export const fileDb: Db = {
     remove: async (id) => removeById(coupons, id),
   },
   settings: {
-    get: async () => ({ ...settings.get() }),
+    get: async () => ({ ...defaultSettings(), ...settings.get() }),
     save: async (s) => {
       Object.assign(settings.get(), s);
       settings.save();

@@ -40,10 +40,23 @@ export const IMG = {
   watchWrist: "1524592094714-0f0654e20314",
   kraftTote: "1544816155-12df9643f363",
   floralHeels: "1543163521-1bf539c55dd2",
+  // Checked 2026-12-08 for the category arches: no brand names or logos.
+  giftBoxPink: "1549465220-1a8b9238cd48",
+  makeupPinkFlatlay: "1602558618194-3037081afe0d",
+  skincarePeony: "1590393802688-ab3fd7c186f2",
+  pinkSatinBow: "1646182504831-57f41a74318f",
+  lipGlossSwatches: "1631214524085-17874764a0e5",
+  skincareBottlesPink: "1631730486572-226d1f595b68",
 } as const;
 
 /** Presets offered in the dashboard image picker. */
 export const PRESET_IMAGES: { label: string; id: string }[] = [
+  { label: "Pink gift box, gold ribbon", id: IMG.giftBoxPink },
+  { label: "Makeup on pink", id: IMG.makeupPinkFlatlay },
+  { label: "Skincare tube & peonies", id: IMG.skincarePeony },
+  { label: "Pink satin bow on a gift", id: IMG.pinkSatinBow },
+  { label: "Lip glosses on pink", id: IMG.lipGlossSwatches },
+  { label: "Skincare bottles on pink", id: IMG.skincareBottlesPink },
   { label: "Serum bottle, palm shadow", id: IMG.amberDropper },
   { label: "Dropper & eucalyptus", id: IMG.dropperEucalyptus },
   { label: "Gua sha & roller", id: IMG.guaSha },

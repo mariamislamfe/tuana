@@ -33,7 +33,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[220px_1fr]">
         <aside className="hidden lg:block">
-          <FilterSidebar categories={categories} />
+          <FilterSidebar categories={categories} showRating={products.some((p) => p.reviewCount > 0)} />
         </aside>
 
         <div>

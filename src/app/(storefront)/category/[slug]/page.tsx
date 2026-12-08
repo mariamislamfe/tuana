@@ -43,7 +43,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[220px_1fr]">
         <aside className="hidden lg:block">
-          <FilterSidebar categories={categories} activeCategory={slug} />
+          <FilterSidebar categories={categories} activeCategory={slug} showRating={products.some((p) => p.reviewCount > 0)} />
         </aside>
 
         <div>

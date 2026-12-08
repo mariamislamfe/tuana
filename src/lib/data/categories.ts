@@ -1,10 +1,11 @@
 import type { Category } from "@/lib/types";
 import { img, IMG } from "./images";
 
+/** Tuana's real catalog sections (from the shop's Instagram highlights). Editable in the dashboard. */
 export const seedCategories = (): Category[] => [
-  { id: "cat-skincare", slug: "skincare", name: "Skincare", group: "Shop", description: "Cleansers, serums, moisturizers, and masks — a routine that keeps skin calm and glowing.", imageUrl: img(IMG.amberDropper, 900, 1100), featured: true },
-  { id: "cat-makeup", slug: "makeup", name: "Makeup", group: "Shop", description: "Face, eyes, lips, and nails in soft, wearable shades.", imageUrl: img(IMG.roseGoldMakeup, 900, 1100), featured: true },
-  { id: "cat-accessories", slug: "accessories", name: "Accessories", group: "Shop", description: "Jewelry, bags, hair pieces, and beauty tools for every day.", imageUrl: img(IMG.ringsDish, 900, 1100), featured: true },
+  { id: "cat-boxes", slug: "boxes", name: "Beauty Boxes", group: "Shop", description: "Our famous Tuana boxes — a full makeup (or perfume) haul packed in one pink box. Limited quantities, restocked often.", imageUrl: img(IMG.pinkSatinBow, 900, 900), featured: true },
+  { id: "cat-makeup", slug: "makeup", name: "Makeup", group: "Shop", description: "Blush, highlighter, compact powder, brows and lips — the Barbie-pink looks you see on our page.", imageUrl: img(IMG.lipGlossSwatches, 900, 900), featured: true },
+  { id: "cat-skincare", slug: "skincare", name: "Skincare", group: "Shop", description: "Micellar waters and makeup removers that take it all off gently.", imageUrl: img(IMG.skincareBottlesPink, 900, 900), featured: true },
 ];
 
 export interface CategoryInput {

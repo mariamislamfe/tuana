@@ -4,7 +4,18 @@ export interface ContentLink {
 }
 
 export interface SiteContent {
-  brand: { name: string; tagline: string; logo: string; mark: string };
+  brand: {
+    name: string;
+    tagline: string;
+    /** Optional uploaded logos. Empty = the built-in Tuana.store wordmark. */
+    logo: string;
+    mark: string;
+    instagram: string;
+    tiktok: string;
+    /** International format, digits only (e.g. 201551484645). */
+    whatsapp: string;
+    address: string;
+  };
   announcement: { enabled: boolean; text: string; href: string };
   nav: { categoriesLabel: string; links: ContentLink[] };
   home: {
@@ -19,6 +30,8 @@ export interface SiteContent {
       slides: { image: string }[];
       primaryCta: ContentLink;
       secondaryCta: ContentLink;
+      /** Small social-proof line under the buttons. */
+      proof: string;
     };
     marquee: { items: { text: string }[] };
     reel: { enabled: boolean; eyebrow: string; heading: string; body: string; video: string; poster: string; button: ContentLink };
@@ -27,6 +40,15 @@ export interface SiteContent {
     bestSellers: { eyebrow: string; heading: string };
     editorial: { eyebrow: string; heading: string; body: string; image: string; button: ContentLink };
     newArrivals: { eyebrow: string; heading: string };
+    /** Customer feedback: DM screenshots and/or typed quotes. Hidden while `items` is empty. */
+    feedback: {
+      enabled: boolean;
+      eyebrow: string;
+      heading: string;
+      body: string;
+      items: { image: string; text: string; name: string }[];
+      button: ContentLink;
+    };
     newsletter: {
       eyebrow: string;
       heading: string;
