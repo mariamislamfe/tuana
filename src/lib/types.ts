@@ -199,6 +199,24 @@ export interface Order {
   requestId?: string;
   /** Delivery notes from the customer. */
   notes?: string;
+  /** Set once the order is handed to the courier (Bosta). */
+  shipment?: Shipment;
+}
+
+export interface Shipment {
+  carrier: "bosta";
+  deliveryId: string;
+  trackingNumber: string;
+  /** Bosta state code (10 pickup requested … 45 delivered); see BOSTA_STATES. */
+  stateCode: number;
+  stateLabel: string;
+  /** Cash the courier collects on delivery. */
+  cod: number;
+  createdAt: string;
+  updatedAt: string;
+  /** Last delivery problem Bosta reported (customer not answering, postponed…). */
+  exceptionReason?: string;
+  attempts?: number;
 }
 
 export type DiscountType = "percentage" | "fixed" | "free_shipping";

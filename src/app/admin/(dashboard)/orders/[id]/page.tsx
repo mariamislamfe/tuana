@@ -5,7 +5,9 @@ import { ArrowLeft, MapPin, CreditCard, Truck, Phone, StickyNote } from "lucide-
 import { WhatsAppIcon, whatsappHref } from "@/components/brand/social-icons";
 import { getOrder } from "@/lib/services/orders-service";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { OrderStatusBadge, PaymentStatusBadge, FulfillmentStatusBadge, SupplierStatusBadge } from "@/components/admin/order-status-badge";
+import { OrderStatusBadge, PaymentStatusBadge, FulfillmentStatusBadge } from "@/components/admin/order-status-badge";
+import { BostaShipmentCard } from "@/components/admin/bosta-shipment-card";
+import { bostaCities, bostaDistricts, guessDistrict, hasBosta, splitOrderCity, type BostaCity, type BostaDistrict } from "@/lib/shipping/bosta";
 import { OrderTimeline } from "@/components/admin/order-timeline";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
@@ -16,6 +18,18 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
   const { id } = await params;
   const order = (await getOrder(id));
   if (!order) notFound();
+
+  // Bosta: pre-select the governorate and guess the district from what the customer typed.
+  const connected = hasBosta();
+  const { area, bostaCityName } = splitOrderCity(order.shippingAddress.city);
+  let cities: BostaCity[] = [];
+  let districts: BostaDistrict[] = [];
+  let cityId = "";
+  if (connected && !order.shipment) {
+    cities = await bostaCities().catch(() => []);
+    cityId = cities.find((c) => c.name.toLowerCase() === bostaCityName.toLowerCase())?.id ?? "";
+    if (cityId) districts = await bostaDistricts(cityId).catch(() => []);
+  }
 
   return (
     <div className="flex flex-col gap-6 pb-10">
@@ -167,21 +181,25 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Supplier</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between text-[13px]">
-                <span className="text-ink-3">Fulfillment source</span>
-                <span className="text-ink">Tager</span>
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-[13px]">
-                <span className="text-ink-3">Status</span>
-                <SupplierStatusBadge status={order.supplierStatus} />
-              </div>
-            </CardContent>
-          </Card>
+          <BostaShipmentCard
+            connected={connected}
+            order={{
+              id: order.id,
+              number: order.number,
+              total: order.total,
+              cancelled: order.status === "cancelled",
+              itemsCount: order.items.reduce((s, i) => s + i.quantity, 0),
+              description: order.items.map((i) => `${i.quantity}× ${i.title}`).join(", ").slice(0, 300),
+              address: [order.shippingAddress.line1, order.shippingAddress.line2].filter(Boolean).join(", "),
+              notes: (order.notes ?? "").slice(0, 200),
+            }}
+            shipment={order.shipment}
+            cities={cities}
+            initialCityId={cityId}
+            initialDistricts={districts}
+            initialDistrictId={guessDistrict(districts, area)}
+            customerArea={area}
+          />
         </div>
       </div>
     </div>

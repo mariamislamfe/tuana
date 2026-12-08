@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listOrders } from "@/lib/services/orders-service";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { OrderStatusBadge, PaymentStatusBadge, SupplierStatusBadge } from "@/components/admin/order-status-badge";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/order-status-badge";
 import { OrdersFilterBar } from "@/components/admin/orders-filter-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { OrderStatus } from "@/lib/types";
@@ -40,7 +40,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 <th className="px-4 py-3 font-medium">Items</th>
                 <th className="px-4 py-3 font-medium">Payment</th>
                 <th className="px-4 py-3 font-medium">Fulfillment</th>
-                <th className="px-4 py-3 font-medium">Supplier</th>
+                <th className="px-4 py-3 font-medium">Bosta</th>
                 <th className="px-4 py-3 text-right font-medium">Total</th>
               </tr>
             </thead>
@@ -61,7 +61,16 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                   <td className="px-4 py-3.5 text-ink-2">{o.items.reduce((s, i) => s + i.quantity, 0)}</td>
                   <td className="px-4 py-3.5"><PaymentStatusBadge status={o.paymentStatus} /></td>
                   <td className="px-4 py-3.5 capitalize text-ink-2">{o.fulfillmentStatus}</td>
-                  <td className="px-4 py-3.5"><SupplierStatusBadge status={o.supplierStatus} /></td>
+                  <td className="px-4 py-3.5">
+                    {o.shipment ? (
+                      <>
+                        <p className="text-ink-2">{o.shipment.stateLabel}</p>
+                        <p dir="ltr" className="text-start text-[12px] text-ink-3">{o.shipment.trackingNumber}</p>
+                      </>
+                    ) : (
+                      <span className="text-[12px] text-ink-3">Not sent</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3.5 text-right font-medium text-ink">{formatCurrency(o.total)}</td>
                 </tr>
               ))}
