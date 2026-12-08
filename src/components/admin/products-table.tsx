@@ -33,6 +33,7 @@ export function ProductsTable({ products, categories }: { products: Product[]; c
   }
 
   function runBulk(action: "publish" | "unpublish" | "delete") {
+    if (action === "delete" && !window.confirm(`Delete ${selected.length} product${selected.length === 1 ? "" : "s"}? This can't be undone.`)) return;
     startTransition(async () => {
       await bulkAction(selected, action);
       toast({ title: `${selected.length} products updated`, variant: "success" });
@@ -98,7 +99,7 @@ export function ProductsTable({ products, categories }: { products: Product[]; c
                     <td className="px-4 py-3 text-ink-3">{formatDate(p.createdAt)}</td>
                     <td className="px-4 py-3">
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="flex h-7 w-7 items-center justify-center rounded-xs hover:bg-surface">
+                        <DropdownMenuTrigger aria-label={`Actions for ${p.title}`} className="flex h-9 w-9 items-center justify-center rounded-xs hover:bg-surface">
                           <MoreHorizontal className="h-4 w-4 text-ink-2" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -120,7 +121,10 @@ export function ProductsTable({ products, categories }: { products: Product[]; c
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onSelect={() => startTransition(async () => { await deleteProductAction(p.id); toast({ title: "Product deleted", variant: "success" }); })}
+                            onSelect={() => {
+                              if (!window.confirm(`Delete “${p.title}”? This can't be undone.`)) return;
+                              startTransition(async () => { await deleteProductAction(p.id); toast({ title: "Product deleted", variant: "success" }); });
+                            }}
                             className="flex items-center gap-2 text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Delete

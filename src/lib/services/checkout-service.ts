@@ -1,34 +1,40 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Order, OrderItem, Address } from "@/lib/types";
-import { calculateTotals, EXPRESS_SHIPPING } from "./pricing";
+import { calculateTotals } from "./pricing";
 import { checkCoupon, findCoupon } from "./coupons-service";
 import { getStoreSettings } from "./settings-service";
 
 export interface PlaceOrderInput {
   items: { productId: string; variantId: string; quantity: number }[];
   couponCode?: string | null;
-  shippingMethod: "standard" | "express";
-  paymentMethod: "card" | "paypal" | "apple_pay";
-  email: string;
+  /** Random id the checkout page makes once per attempt; repeats return the same order. */
+  requestId: string;
+  name: string;
   phone: string;
-  firstName: string;
-  lastName: string;
+  /** Optional. */
+  email: string;
+  governorate: string;
+  area: string;
   address: string;
-  city: string;
-  postal: string;
-  country: string;
+  notes: string;
 }
+
+/** Egypt's governorates, for the checkout dropdown and server validation. */
+export const GOVERNORATES = [
+  "Cairo", "Giza", "Alexandria", "Qalyubia", "Monufia", "Gharbia", "Dakahlia", "Sharqia", "Kafr El Sheikh", "Beheira",
+  "Damietta", "Port Said", "Ismailia", "Suez", "Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag", "Qena", "Luxor",
+  "Aswan", "Red Sea", "New Valley", "Matrouh", "North Sinai", "South Sinai",
+] as const;
 
 export type PlaceOrderResult =
   | { ok: true; order: Order }
   | { ok: false; message: string };
 
-const PAYMENT_LABEL: Record<PlaceOrderInput["paymentMethod"], string> = {
-  card: "Card",
-  paypal: "PayPal",
-  apple_pay: "Apple Pay",
-};
+/** Recent request ids being placed right now (same server), so two fast submits can't both pass the duplicate check. */
+const inFlight = new Set<string>();
+
+const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /**
  * Builds an order the server can trust: prices, stock, coupon, shipping and
@@ -36,14 +42,38 @@ const PAYMENT_LABEL: Record<PlaceOrderInput["paymentMethod"], string> = {
  * except product ids and quantities is believed.
  */
 export async function placeOrder(input: PlaceOrderInput, customerId: string | null): Promise<PlaceOrderResult> {
-  const email = input.email.trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, message: "Enter a valid email address." };
-  if (!input.firstName.trim() || !input.address.trim() || !input.city.trim() || !input.country.trim()) {
-    return { ok: false, message: "Please fill in your shipping address." };
+  const requestId = clean(input.requestId, 64);
+  if (!/^[\w-]{8,64}$/.test(requestId)) return { ok: false, message: "Please reload the page and try again." };
+  if (inFlight.has(requestId)) return { ok: false, message: "Your order is already being placed." };
+  inFlight.add(requestId);
+  try {
+    return await placeOrderOnce(input, requestId, customerId);
+  } finally {
+    inFlight.delete(requestId);
   }
-  if (input.items.length === 0 || input.items.length > 50) return { ok: false, message: "Your bag is empty." };
+}
+
+async function placeOrderOnce(input: PlaceOrderInput, requestId: string, customerId: string | null): Promise<PlaceOrderResult> {
+  const name = clean(input.name, 80);
+  const phone = clean(input.phone, 20).replace(/[\s-]/g, "");
+  const email = clean(input.email, 200).toLowerCase();
+  const governorate = GOVERNORATES.find((g) => g === input.governorate);
+  const area = clean(input.area, 80);
+  const address = clean(input.address, 300);
+  const notes = clean(input.notes, 500);
+
+  if (name.length < 2) return { ok: false, message: "Enter your name." };
+  if (!/^\+?\d{10,15}$/.test(phone)) return { ok: false, message: "Enter a valid phone number, e.g. 01012345678." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, message: "Enter a valid email address, or leave it empty." };
+  if (!governorate) return { ok: false, message: "Choose your governorate." };
+  if (!area || address.length < 5) return { ok: false, message: "Please fill in your delivery address." };
+  if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 50) return { ok: false, message: "Your bag is empty." };
 
   const database = db();
+
+  // Same checkout attempt sent twice (double click, slow network retry): hand back the first order.
+  const previous = (await database.orders.list()).find((o) => o.requestId === requestId);
+  if (previous) return { ok: true, order: previous };
   const products = await database.products.list();
 
   const lines: OrderItem[] = [];
@@ -82,16 +112,15 @@ export async function placeOrder(input: PlaceOrderInput, customerId: string | nu
   if (couponCheck && !couponCheck.valid) return { ok: false, message: couponCheck.message ?? "That coupon can't be used." };
 
   const totals = calculateTotals(lines, couponCheck?.coupon ?? null, rules);
-  const shippingCost = input.shippingMethod === "express" ? EXPRESS_SHIPPING : totals.shipping;
+  const shippingCost = totals.shipping;
   const total = Math.round((totals.subtotal - totals.discount + shippingCost + totals.tax) * 100) / 100;
 
   const shipTo: Address = {
-    fullName: `${input.firstName} ${input.lastName}`.trim(),
-    phone: input.phone,
-    line1: input.address,
-    city: input.city,
-    country: input.country,
-    postalCode: input.postal,
+    fullName: name,
+    phone,
+    line1: address,
+    city: `${area}, ${governorate}`,
+    country: "Egypt",
   };
 
   const existing = await database.orders.list();
@@ -106,6 +135,8 @@ export async function placeOrder(input: PlaceOrderInput, customerId: string | nu
     customerId: customerId ?? "guest",
     customerName: shipTo.fullName,
     email,
+    requestId,
+    notes: notes || undefined,
     items: lines,
     subtotal: totals.subtotal,
     discount: totals.discount,
@@ -114,15 +145,15 @@ export async function placeOrder(input: PlaceOrderInput, customerId: string | nu
     total,
     currency: "EGP",
     couponCode: couponCheck?.coupon?.code,
-    // No payment gateway is wired up yet, so orders start as pending/unpaid.
+    // Cash on delivery: unpaid until the courier collects it.
     status: "pending",
     paymentStatus: "pending",
     fulfillmentStatus: "unfulfilled",
     supplierStatus: "not_sent",
-    paymentMethod: PAYMENT_LABEL[input.paymentMethod],
+    paymentMethod: "Cash on delivery",
     shippingAddress: shipTo,
     billingAddress: shipTo,
-    shippingMethod: input.shippingMethod === "express" ? "Express (1–2 days)" : "Standard (3–7 days)",
+    shippingMethod: "Delivery across Egypt",
     timeline: [{ id: "evt-1", label: "Order placed", description: "Customer completed checkout.", actor: "customer", timestamp: now }],
     createdAt: now,
     updatedAt: now,

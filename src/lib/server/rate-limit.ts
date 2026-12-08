@@ -1,4 +1,10 @@
 import "server-only";
+import { headers } from "next/headers";
+
+/** The visitor's IP as the host reports it (Vercel sets x-forwarded-for). */
+export async function clientIp() {
+  return ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+}
 
 /**
  * Small in-memory fixed-window rate limiter for sensitive actions

@@ -15,7 +15,7 @@ export interface PricingRules {
   taxRate: number;
 }
 
-export const DEFAULT_RULES: PricingRules = { freeShippingThreshold: 3000, flatShippingRate: 60, taxRate: 14 };
+export const DEFAULT_RULES: PricingRules = { freeShippingThreshold: 3000, flatShippingRate: 60, taxRate: 0 };
 export const EXPRESS_SHIPPING = 150;
 
 export function calculateTotals(items: Pick<CartLine, "price" | "quantity">[], coupon: CouponDef | null, rules: PricingRules = DEFAULT_RULES) {

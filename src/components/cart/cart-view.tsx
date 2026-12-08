@@ -162,10 +162,12 @@ export function CartView({ recommended, rules }: { recommended: Product[]; rules
               <span>Shipping</span>
               <span className={cn("text-ink", totals.shipping === 0 && "text-success")}>{totals.shipping === 0 ? "Free" : formatCurrency(totals.shipping)}</span>
             </div>
-            <div className="flex justify-between text-ink-2">
-              <span>Estimated tax</span>
-              <span className="text-ink">{formatCurrency(totals.tax)}</span>
-            </div>
+            {totals.tax > 0 && (
+              <div className="flex justify-between text-ink-2">
+                <span>Tax</span>
+                <span className="text-ink">{formatCurrency(totals.tax)}</span>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 flex items-center justify-between border-t border-line pt-4">

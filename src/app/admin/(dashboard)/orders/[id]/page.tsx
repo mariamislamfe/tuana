@@ -1,15 +1,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, CreditCard, Truck } from "lucide-react";
+import { ArrowLeft, MapPin, CreditCard, Truck, Phone, StickyNote } from "lucide-react";
+import { WhatsAppIcon, whatsappHref } from "@/components/brand/social-icons";
 import { getOrder } from "@/lib/services/orders-service";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { OrderStatusBadge, PaymentStatusBadge, FulfillmentStatusBadge, SupplierStatusBadge } from "@/components/admin/order-status-badge";
 import { OrderTimeline } from "@/components/admin/order-timeline";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export default async function AdminOrderDetailPage({ params }: PageProps<"/admin/orders/[id]">) {
+  await requireAdminPage();
   const { id } = await params;
   const order = (await getOrder(id));
   if (!order) notFound();
@@ -82,13 +85,44 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
             <CardContent>
               <div className="flex items-center gap-3">
                 <Avatar name={order.customerName} />
-                <div>
+                <div className="min-w-0">
                   <p className="text-[13.5px] font-medium text-ink">{order.customerName}</p>
-                  <p className="text-[12.5px] text-ink-3">{order.email}</p>
+                  {order.email && <p dir="ltr" className="truncate text-start text-[12.5px] text-ink-3">{order.email}</p>}
                 </div>
               </div>
+              {order.shippingAddress.phone && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <a
+                    href={`tel:${order.shippingAddress.phone}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[13px] font-medium text-ink hover:border-accent"
+                  >
+                    <Phone className="h-3.5 w-3.5" /> <span dir="ltr">{order.shippingAddress.phone}</span>
+                  </a>
+                  <a
+                    href={whatsappHref(order.shippingAddress.phone.replace(/^0/, "20"), `Hi ${order.customerName.split(" ")[0]}! This is Tuana about your order ${order.number}.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#25d366] px-4 text-[13px] font-medium text-white"
+                  >
+                    <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp
+                  </a>
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {order.notes && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Customer note</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="flex items-start gap-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-ink-2">
+                  <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" /> {order.notes}
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

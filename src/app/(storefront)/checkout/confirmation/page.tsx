@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 interface LastOrder {
   number: string;
   email: string;
+  phone?: string;
   name: string;
   items: { title: string; variantTitle: string; quantity: number; price: number; image: string }[];
   subtotal: number;
@@ -46,9 +47,9 @@ export default function ConfirmationPage() {
     <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
       <div className="flex flex-col items-center text-center">
         <CheckCircle2 className="h-11 w-11 text-success" strokeWidth={1.3} />
-        <h1 className="mt-5 font-display text-3xl text-ink">Order Confirmed</h1>
+        <h1 className="mt-5 font-display text-3xl text-ink">Order received</h1>
         <p className="mt-2 max-w-sm text-[14.5px] text-ink-3">
-          Thank you, {order.name.split(" ")[0]}. A confirmation has been sent to {order.email}.
+          Thank you, {order.name.split(" ")[0]}. We&apos;ll call or WhatsApp you{order.phone ? <> on <span dir="ltr">{order.phone}</span></> : null} to confirm, then ship it. You pay cash on delivery.
         </p>
         <p className="mt-4 rounded-xs bg-surface px-3 py-1.5 text-[13px] font-medium text-ink">Order {order.number}</p>
       </div>
@@ -74,7 +75,7 @@ export default function ConfirmationPage() {
           <div className="flex justify-between text-ink-2"><span>Subtotal</span><span className="text-ink">{formatCurrency(order.subtotal)}</span></div>
           {order.discount > 0 && <div className="flex justify-between text-ink-2"><span>Discount</span><span className="text-success">-{formatCurrency(order.discount)}</span></div>}
           <div className="flex justify-between text-ink-2"><span>Shipping</span><span className="text-ink">{order.shipping === 0 ? "Free" : formatCurrency(order.shipping)}</span></div>
-          <div className="flex justify-between text-ink-2"><span>Tax</span><span className="text-ink">{formatCurrency(order.tax)}</span></div>
+          {order.tax > 0 && <div className="flex justify-between text-ink-2"><span>Tax</span><span className="text-ink">{formatCurrency(order.tax)}</span></div>}
           <div className="mt-1 flex justify-between border-t border-line pt-3 text-[15px] font-medium text-ink">
             <span>Total</span><span>{formatCurrency(order.total)}</span>
           </div>
@@ -83,7 +84,7 @@ export default function ConfirmationPage() {
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button asChild variant="outline" className="flex-1">
-          <Link href="/account">View Order</Link>
+          <Link href="/contact">Questions? Contact us</Link>
         </Button>
         <Button asChild className="flex-1">
           <Link href="/shop">Continue Shopping</Link>

@@ -188,14 +188,12 @@ export const CONTENT_TABS: TabSpec[] = [
           {
             kind: "group",
             key: "newsletter",
-            label: "Newsletter signup",
+            label: "Follow us banner",
             fields: [
               { kind: "text", key: "eyebrow", label: "Small line" },
               { kind: "text", key: "heading", label: "Heading" },
               { kind: "textarea", key: "body", label: "Text" },
-              { kind: "text", key: "buttonLabel", label: "Button text" },
-              { kind: "text", key: "successTitle", label: "Thank-you title" },
-              { kind: "text", key: "successBody", label: "Thank-you message" },
+              { kind: "text", key: "buttonLabel", label: "Instagram button text", help: "Links to the Instagram set under Brand. A TikTok button is added next to it." },
             ],
           },
         ],
@@ -287,7 +285,7 @@ export const CONTENT_TABS: TabSpec[] = [
         fields: [
           { kind: "text", key: "heading", label: "Heading" },
           { kind: "textarea", key: "intro", label: "Intro text" },
-          { kind: "text", key: "email", label: "Support email" },
+          { kind: "text", key: "email", label: "Email (optional)", help: "Shown on the contact page. Leave empty to hide it." },
           { kind: "text", key: "hours", label: "Opening hours line" },
         ],
       },

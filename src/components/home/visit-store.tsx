@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { Bow, Heart } from "@/components/brand/ornaments";
-import { InstagramIcon, TikTokIcon, WhatsAppIcon, localPhone, whatsappHref } from "@/components/brand/social-icons";
+import { InstagramIcon, TikTokIcon, WhatsAppIcon, localPhone, socialHandle, whatsappHref } from "@/components/brand/social-icons";
 import type { SiteContent } from "@/lib/content/types";
 
 /**
@@ -24,8 +24,8 @@ export function VisitStore({ brand }: { brand: SiteContent["brand"] }) {
       body: brand.address,
       ltr: false,
     },
-    brand.instagram && { href: brand.instagram, icon: InstagramIcon, title: "Instagram", body: "@tuana.egystore", ltr: true },
-    brand.tiktok && { href: brand.tiktok, icon: TikTokIcon, title: "TikTok", body: "@tuana.egystore", ltr: true },
+    brand.instagram && { href: brand.instagram, icon: InstagramIcon, title: "Instagram", body: socialHandle(brand.instagram), ltr: true },
+    brand.tiktok && { href: brand.tiktok, icon: TikTokIcon, title: "TikTok", body: socialHandle(brand.tiktok), ltr: true },
   ].filter(Boolean) as { href: string; icon: React.ComponentType<{ className?: string }>; title: string; body: string; ltr: boolean }[];
 
   return (

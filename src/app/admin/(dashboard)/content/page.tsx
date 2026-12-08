@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { getSiteContent } from "@/lib/content/site-content";
 import { ContentEditor } from "@/components/admin/content-editor";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Content — Admin" };
 
 export default async function AdminContentPage() {
+  await requireAdminPage();
   const content = (await getSiteContent());
 
   return (

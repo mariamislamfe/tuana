@@ -47,7 +47,7 @@ export function FrequentlyBoughtTogether({ product, related }: { product: Produc
         <div className="flex flex-1 flex-wrap items-center gap-3">
           {bundle.map((p, i) => (
             <div key={p.id} className="flex items-center gap-3">
-              <label className="flex items-center gap-2.5">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
                 <Checkbox checked={checked[p.id]} onCheckedChange={(v) => setChecked((c) => ({ ...c, [p.id]: Boolean(v) }))} />
                 <Link href={`/product/${p.slug}`} className="flex items-center gap-2.5">
                   <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xs bg-surface">

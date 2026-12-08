@@ -5,7 +5,7 @@ import { listTeam } from "@/lib/auth/admin-team";
 import { TeamManager } from "@/components/admin/team-manager";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { ChangePasswordForm } from "@/components/admin/change-password-form";
-import { requireAdmin } from "@/lib/auth/require-admin";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 import { DatabaseCard } from "@/components/admin/database-card";
 import { db } from "@/lib/db";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -14,7 +14,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 export const metadata: Metadata = { title: "Settings — Admin" };
 
 export default async function AdminSettingsPage() {
-  const me = await requireAdmin();
+  const me = await requireAdminPage();
   const [storeSettings, team] = await Promise.all([getStoreSettings(), listTeam()]);
   return (
     <div className="flex flex-col gap-6 pb-10">

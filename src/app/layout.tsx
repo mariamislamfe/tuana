@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 import { getSiteContent } from "@/lib/content/site-content";
+import { siteUrl } from "@/lib/site-url";
 
 // Rounded display face — echoes the Tuana.store wordmark.
 const fredoka = Fredoka({
@@ -30,7 +31,7 @@ export const viewport: Viewport = { themeColor: "#f8abbd" };
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, brand } = (await getSiteContent());
   return {
-    metadataBase: new URL("https://tuana.example.com"),
+    metadataBase: new URL(siteUrl()),
     title: { default: seo.title, template: `%s — ${brand.name}` },
     description: seo.description,
     openGraph: { title: seo.title, description: seo.description, siteName: brand.name, type: "website" },

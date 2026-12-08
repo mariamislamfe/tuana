@@ -3,10 +3,12 @@ import { allProductsAdmin } from "@/lib/services/products-service";
 import { listCategories, getCategoryBySlug } from "@/lib/services/products-service";
 import { ProductsTable } from "@/components/admin/products-table";
 import { ProductsFilterBar } from "@/components/admin/products-filter-bar";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Products — Admin" };
 
 export default async function AdminProductsPage({ searchParams }: PageProps<"/admin/products">) {
+  await requireAdminPage();
   const sp = await searchParams;
   const categories = (await listCategories());
 

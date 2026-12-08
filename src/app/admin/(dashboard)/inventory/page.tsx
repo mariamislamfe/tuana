@@ -4,10 +4,12 @@ import { AlertTriangle, XCircle } from "lucide-react";
 import { inventoryRecords } from "@/lib/services/products-service";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Inventory — Admin" };
 
 export default async function AdminInventoryPage() {
+  await requireAdminPage();
   const records = (await inventoryRecords()).sort((a, b) => a.localStock - b.localStock);
   const lowStock = records.filter((r) => r.localStock > 0 && r.localStock <= r.lowStockThreshold).length;
   const outOfStock = records.filter((r) => r.localStock === 0).length;

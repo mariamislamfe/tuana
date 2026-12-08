@@ -6,10 +6,12 @@ import { OrderStatusBadge, PaymentStatusBadge, SupplierStatusBadge } from "@/com
 import { OrdersFilterBar } from "@/components/admin/orders-filter-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { OrderStatus } from "@/lib/types";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Orders — Admin" };
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
+  await requireAdminPage();
   const sp = await searchParams;
   const orders = (await listOrders({
     status: (sp.status as OrderStatus | "all") ?? "all",

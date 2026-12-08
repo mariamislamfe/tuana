@@ -4,34 +4,42 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextImage from "next/image";
 import Link from "next/link";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Banknote, MessageCircle } from "lucide-react";
 import { useCartStore } from "@/lib/store/cart-store";
 import { useMounted } from "@/lib/hooks/use-mounted";
-import { calculateTotals, EXPRESS_SHIPPING, type PricingRules } from "@/lib/services/pricing";
+import { calculateTotals, type PricingRules } from "@/lib/services/pricing";
 import { placeOrderAction } from "@/app/(storefront)/checkout/actions";
 import { toast } from "@/lib/store/toast-store";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/tracking";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 
-type ShippingMethod = "standard" | "express";
-type PaymentMethod = "card" | "paypal" | "apple_pay";
+/** Same list the server checks (checkout-service GOVERNORATES). */
+const GOVERNORATES = [
+  "Cairo", "Giza", "Alexandria", "Qalyubia", "Monufia", "Gharbia", "Dakahlia", "Sharqia", "Kafr El Sheikh", "Beheira",
+  "Damietta", "Port Said", "Ismailia", "Suez", "Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag", "Qena", "Luxor",
+  "Aswan", "Red Sea", "New Valley", "Matrouh", "North Sinai", "South Sinai",
+];
+
+function newRequestId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandName: string }) {
   const router = useRouter();
   const { items, coupon, clear } = useCartStore();
   const mounted = useMounted();
 
-  const [shippingMethod, setShippingMethod] = useState<ShippingMethod>("standard");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [placing, setPlacing] = useState(false);
+  // One id per checkout attempt: a double click or a retry sends the same id, and the server returns the same order.
+  const requestId = useRef<string | null>(null);
+  if (requestId.current == null) requestId.current = newRequestId();
 
   const totals = calculateTotals(items, coupon, rules);
-  const shipping = shippingMethod === "express" ? EXPRESS_SHIPPING : totals.shipping;
-  const total = Math.round((totals.subtotal - totals.discount + shipping + totals.tax) * 100) / 100;
+  const shipping = totals.shipping;
+  const total = totals.total;
 
   // InitiateCheckout once per visit to the checkout page, with what's in the bag.
   const checkoutTracked = useRef(false);
@@ -51,23 +59,27 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
       formEl.reportValidity();
       return;
     }
+    if (placing) return;
     const form = new FormData(formEl);
     setPlacing(true);
 
-    const result = await placeOrderAction({
-      items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
-      couponCode: coupon?.code ?? null,
-      shippingMethod,
-      paymentMethod,
-      email: String(form.get("email")),
-      phone: String(form.get("phone")),
-      firstName: String(form.get("firstName")),
-      lastName: String(form.get("lastName")),
-      address: String(form.get("address")),
-      city: String(form.get("city")),
-      postal: String(form.get("postal")),
-      country: String(form.get("country")),
-    });
+    let result: Awaited<ReturnType<typeof placeOrderAction>>;
+    try {
+      result = await placeOrderAction({
+        items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
+        couponCode: coupon?.code ?? null,
+        requestId: requestId.current ?? newRequestId(),
+        name: String(form.get("name") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+        email: String(form.get("email") ?? ""),
+        governorate: String(form.get("governorate") ?? ""),
+        area: String(form.get("area") ?? ""),
+        address: String(form.get("address") ?? ""),
+        notes: String(form.get("notes") ?? ""),
+      });
+    } catch {
+      result = { ok: false, message: "Check your connection and try again." };
+    }
 
     if (!result.ok) {
       setPlacing(false);
@@ -109,120 +121,77 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
       <div className="mb-8 flex items-center justify-between">
         <Link href="/" className="font-display text-xl text-ink">{brandName}</Link>
         <p className="flex items-center gap-1.5 text-[12.5px] text-ink-3">
-          <Lock className="h-3.5 w-3.5" /> Secure Checkout
+          <Banknote className="h-3.5 w-3.5" /> Cash on delivery
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_400px]">
         <div className="flex flex-col gap-10">
           <section>
-            <h2 className="mb-4 text-[15px] font-semibold text-ink">Contact</h2>
+            <h2 className="mb-4 text-[15px] font-semibold text-ink">Your details</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" required placeholder="you@email.com" />
+              <div className="sm:col-span-2">
+                <Label htmlFor="name">Full name</Label>
+                <Input id="name" name="name" required minLength={2} maxLength={80} autoComplete="name" />
               </div>
               <div>
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" name="phone" type="tel" required placeholder="(555) 010-0000" />
+                <Label htmlFor="phone">Mobile number</Label>
+                <Input id="phone" name="phone" type="tel" dir="ltr" required inputMode="tel" autoComplete="tel" placeholder="01012345678" pattern="\+?[0-9 \-]{10,20}" maxLength={20} />
+                <p className="mt-1 text-[12px] text-ink-3">We&apos;ll call or WhatsApp you to confirm the order.</p>
+              </div>
+              <div>
+                <Label htmlFor="email">Email (optional)</Label>
+                <Input id="email" name="email" type="email" dir="ltr" autoComplete="email" maxLength={200} />
               </div>
             </div>
           </section>
 
           <section>
-            <h2 className="mb-4 text-[15px] font-semibold text-ink">Shipping Address</h2>
+            <h2 className="mb-4 text-[15px] font-semibold text-ink">Delivery address</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="firstName">First name</Label>
-                <Input id="firstName" name="firstName" required />
+                <Label htmlFor="governorate">Governorate</Label>
+                <select
+                  id="governorate"
+                  name="governorate"
+                  required
+                  defaultValue=""
+                  className="h-11 w-full rounded-sm border border-line-strong bg-paper-raised px-3 text-[14px] text-ink outline-none focus-visible:border-ink"
+                >
+                  <option value="" disabled>
+                    Choose...
+                  </option>
+                  {GOVERNORATES.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
-                <Label htmlFor="lastName">Last name</Label>
-                <Input id="lastName" name="lastName" required />
+                <Label htmlFor="area">City / area</Label>
+                <Input id="area" name="area" required maxLength={80} autoComplete="address-level2" />
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="address">Address</Label>
-                <Input id="address" name="address" required placeholder="Street address" />
-              </div>
-              <div>
-                <Label htmlFor="city">City</Label>
-                <Input id="city" name="city" required />
-              </div>
-              <div>
-                <Label htmlFor="postal">Postal code</Label>
-                <Input id="postal" name="postal" required />
+                <Input id="address" name="address" required minLength={5} maxLength={300} autoComplete="street-address" placeholder="Street, building, floor, apartment" />
               </div>
               <div className="sm:col-span-2">
-                <Label htmlFor="country">Country</Label>
-                <Input id="country" name="country" required defaultValue="United States" />
+                <Label htmlFor="notes">Notes for delivery (optional)</Label>
+                <Textarea id="notes" name="notes" maxLength={500} className="min-h-20" placeholder="A landmark, or the best time to call" />
               </div>
             </div>
-          </section>
-
-          <section>
-            <h2 className="mb-4 text-[15px] font-semibold text-ink">Shipping Method</h2>
-            <RadioGroup value={shippingMethod} onValueChange={(v) => setShippingMethod(v as ShippingMethod)}>
-              {[
-                { value: "standard", label: "Standard Shipping", desc: "3–7 business days", price: totals.shipping },
-                { value: "express", label: "Express Shipping", desc: "1–2 business days", price: EXPRESS_SHIPPING },
-              ].map((opt) => (
-                <label
-                  key={opt.value}
-                  className={cn(
-                    "flex cursor-pointer items-center justify-between rounded-sm border px-4 py-3.5",
-                    shippingMethod === opt.value ? "border-ink" : "border-line-strong"
-                  )}
-                >
-                  <span className="flex items-center gap-3">
-                    <RadioGroupItem value={opt.value} />
-                    <span>
-                      <span className="block text-[13.5px] font-medium text-ink">{opt.label}</span>
-                      <span className="block text-[12.5px] text-ink-3">{opt.desc}</span>
-                    </span>
-                  </span>
-                  <span className="text-[13.5px] text-ink">{opt.price === 0 ? "Free" : formatCurrency(opt.price)}</span>
-                </label>
-              ))}
-            </RadioGroup>
           </section>
 
           <section>
             <h2 className="mb-4 text-[15px] font-semibold text-ink">Payment</h2>
-            <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
-              {[
-                { value: "card", label: "Credit / Debit Card" },
-                { value: "paypal", label: "PayPal" },
-                { value: "apple_pay", label: "Apple Pay" },
-              ].map((opt) => (
-                <label
-                  key={opt.value}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-sm border px-4 py-3.5",
-                    paymentMethod === opt.value ? "border-ink" : "border-line-strong"
-                  )}
-                >
-                  <RadioGroupItem value={opt.value} />
-                  <span className="text-[13.5px] font-medium text-ink">{opt.label}</span>
-                </label>
-              ))}
-            </RadioGroup>
-
-            {paymentMethod === "card" && (
-              <div className="mt-4 grid grid-cols-1 gap-4 rounded-sm border border-line bg-paper-raised p-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Label htmlFor="cardNumber">Card number</Label>
-                  <Input id="cardNumber" name="cardNumber" required inputMode="numeric" placeholder="4242 4242 4242 4242" maxLength={19} />
-                </div>
-                <div>
-                  <Label htmlFor="expiry">Expiry</Label>
-                  <Input id="expiry" name="expiry" required placeholder="MM / YY" maxLength={7} />
-                </div>
-                <div>
-                  <Label htmlFor="cvc">CVC</Label>
-                  <Input id="cvc" name="cvc" required inputMode="numeric" placeholder="123" maxLength={4} />
-                </div>
-              </div>
-            )}
+            <div className="flex items-start gap-3 rounded-sm border border-ink px-4 py-3.5">
+              <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+              <span>
+                <span className="block text-[13.5px] font-medium text-ink">Cash on delivery</span>
+                <span className="block text-[12.5px] text-ink-3">Pay when your order arrives. Delivery across Egypt.</span>
+              </span>
+            </div>
           </section>
         </div>
 
@@ -237,11 +206,11 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
                     {item.quantity}
                   </span>
                 </div>
-                <div className="flex-1">
-                  <p className="text-[13px] text-ink">{item.title}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-[13px] text-ink">{item.title}</p>
                   {item.variantTitle && <p className="text-[12px] text-ink-3">{item.variantTitle}</p>}
                 </div>
-                <p className="text-[13px] text-ink">{formatCurrency(item.price * item.quantity)}</p>
+                <p dir="ltr" className="text-[13px] text-ink">{formatCurrency(item.price * item.quantity)}</p>
               </li>
             ))}
           </ul>
@@ -261,10 +230,12 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
               <span>Shipping</span>
               <span className="text-ink">{shipping === 0 ? "Free" : formatCurrency(shipping)}</span>
             </div>
-            <div className="flex justify-between text-ink-2">
-              <span>Estimated tax</span>
-              <span className="text-ink">{formatCurrency(totals.tax)}</span>
-            </div>
+            {totals.tax > 0 && (
+              <div className="flex justify-between text-ink-2">
+                <span>Tax</span>
+                <span className="text-ink">{formatCurrency(totals.tax)}</span>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
@@ -273,10 +244,10 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
           </div>
 
           <Button type="submit" size="lg" className="mt-5 w-full" disabled={placing}>
-            {placing ? "Placing Order..." : `Pay ${formatCurrency(total)}`}
+            {placing ? "Placing your order..." : `Place order · ${formatCurrency(total)}`}
           </Button>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-ink-3">
-            <ShieldCheck className="h-3.5 w-3.5" /> Payments are encrypted and secure
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" /> We&apos;ll contact you to confirm before shipping.
           </p>
         </div>
       </form>

@@ -57,11 +57,11 @@ export function Footer({ brand, footer, categories }: { brand: SiteContent["bran
           </div>
 
           <div>
-            <p className="mb-3.5 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Shop</p>
-            <ul className="flex flex-col gap-2.5 text-[14px] text-ink-2">
+            <p className="mb-1 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Shop</p>
+            <ul className="flex flex-col text-[14px] text-ink-2">
               {categories.slice(0, 6).map((c) => (
                 <li key={c.id}>
-                  <Link href={`/category/${c.slug}`} className="transition-colors hover:text-accent">
+                  <Link href={`/category/${c.slug}`} className="inline-flex min-h-11 items-center transition-colors hover:text-accent">
                     {c.name}
                   </Link>
                 </li>
@@ -70,39 +70,47 @@ export function Footer({ brand, footer, categories }: { brand: SiteContent["bran
           </div>
 
           <div>
-            <p className="mb-3.5 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Help</p>
-            <ul className="flex flex-col gap-2.5 text-[14px] text-ink-2">
-              <li><Link href="/shipping" className="transition-colors hover:text-accent">Shipping</Link></li>
-              <li><Link href="/returns" className="transition-colors hover:text-accent">Returns</Link></li>
-              <li><Link href="/account" className="transition-colors hover:text-accent">Track an order</Link></li>
-              <li><Link href="/contact" className="transition-colors hover:text-accent">Contact us</Link></li>
+            <p className="mb-1 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Help</p>
+            <ul className="flex flex-col text-[14px] text-ink-2">
+              <li><Link href="/shipping" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">Shipping</Link></li>
+              <li><Link href="/returns" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">Returns</Link></li>
+              <li>
+                {brand.whatsapp ? (
+                  <a href={whatsappHref(brand.whatsapp, "Hi Tuana! I'd like to check on my order: ")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">
+                    Track an order
+                  </a>
+                ) : (
+                  <Link href="/contact" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">Track an order</Link>
+                )}
+              </li>
+              <li><Link href="/contact" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">Contact us</Link></li>
             </ul>
           </div>
 
           <div>
-            <p className="mb-3.5 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Tuana</p>
-            <ul className="flex flex-col gap-2.5 text-[14px] text-ink-2">
-              <li><Link href="/about" className="transition-colors hover:text-accent">About</Link></li>
-              <li><Link href="/contact" className="transition-colors hover:text-accent">Contact</Link></li>
-              <li><Link href="/admin" className="transition-colors hover:text-accent">Admin</Link></li>
+            <p className="mb-1 text-[11.5px] font-bold uppercase tracking-wider text-accent-strong">Tuana</p>
+            <ul className="flex flex-col text-[14px] text-ink-2">
+              <li><Link href="/about" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">About</Link></li>
+              <li><Link href="/shop" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">Shop all</Link></li>
+              <li><Link href="/account" className="inline-flex min-h-11 items-center transition-colors hover:text-accent">My account</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-line-strong/60 pt-6 text-[12.5px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-1 border-t border-line-strong/60 pt-6 text-[12.5px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
           <p>
             &copy; {new Date().getFullYear()} {footer.companyName}. All rights reserved.
             <span className="mx-2" aria-hidden>·</span>
             <span dir="ltr">
               Made by{" "}
-              <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink-2 hover:text-accent">
+              <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="-my-3 inline-block py-3 font-semibold text-ink-2 hover:text-accent">
                 Websity
               </a>
             </span>
           </p>
           <div className="flex gap-5">
-            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
-            <Link href="/terms" className="hover:text-ink">Terms</Link>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">Terms</Link>
           </div>
         </div>
       </div>

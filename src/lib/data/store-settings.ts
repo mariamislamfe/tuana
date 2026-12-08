@@ -17,12 +17,12 @@ export interface StoreSettings {
 
 export const defaultSettings = (): StoreSettings => ({
   storeName: "Tuana",
-  supportEmail: "support@tuana.example.com",
+  supportEmail: "",
   currency: "EGP",
   timezone: "Africa/Cairo",
   freeShippingThreshold: 3000,
   flatShippingRate: 60,
-  taxRate: 14,
+  taxRate: 0,
   lowStockThreshold: 10,
   orderNotifications: true,
   lowStockNotifications: true,

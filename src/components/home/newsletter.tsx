@@ -1,23 +1,16 @@
-"use client";
-
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Reveal } from "@/components/ui/reveal";
 import { Sparkle } from "@/components/ui/sparkle";
 import { Bow, RisingHearts } from "@/components/brand/ornaments";
-import { toast } from "@/lib/store/toast-store";
+import { InstagramIcon, TikTokIcon } from "@/components/brand/social-icons";
 import type { SiteContent } from "@/lib/content/types";
 
-export function Newsletter({ newsletter }: { newsletter: SiteContent["home"]["newsletter"] }) {
-  const [email, setEmail] = useState("");
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return;
-    toast({ title: newsletter.successTitle, description: newsletter.successBody, variant: "success" });
-    setEmail("");
-  }
+/**
+ * "Join the girls": points to Instagram and TikTok, where new drops are
+ * posted first. (There's no email list behind it, so it doesn't ask for one.)
+ */
+export function Newsletter({ newsletter, brand }: { newsletter: SiteContent["home"]["newsletter"]; brand: SiteContent["brand"] }) {
+  if (!brand.instagram && !brand.tiktok) return null;
 
   return (
     <section className="relative overflow-hidden border-t border-line bg-ink">
@@ -29,19 +22,22 @@ export function Newsletter({ newsletter }: { newsletter: SiteContent["home"]["ne
         <p className="font-script text-[24px] font-bold leading-none text-brand">{newsletter.eyebrow}</p>
         <h2 className="mx-auto mt-3 max-w-lg font-display text-4xl font-semibold text-paper sm:text-5xl">{newsletter.heading}</h2>
         <p className="mx-auto mt-3 max-w-sm text-[14.5px] text-paper/70">{newsletter.body}</p>
-        <form onSubmit={handleSubmit} className="mx-auto mt-7 flex max-w-md flex-col gap-2.5 sm:flex-row">
-          <Input
-            type="email"
-            required
-            placeholder="you@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-11 rounded-full border-paper/20 bg-paper/10 px-5 text-paper placeholder:text-paper/50 focus:border-brand"
-          />
-          <Button type="submit" variant="accent" className="btn-sheen sm:w-fit sm:shrink-0">
-            {newsletter.buttonLabel}
-          </Button>
-        </form>
+        <div className="mx-auto mt-7 flex max-w-md flex-col justify-center gap-2.5 sm:flex-row">
+          {brand.instagram && (
+            <Button asChild variant="accent" className="btn-sheen">
+              <a href={brand.instagram} target="_blank" rel="noopener noreferrer">
+                <InstagramIcon className="h-4 w-4" /> {newsletter.buttonLabel || "Follow on Instagram"}
+              </a>
+            </Button>
+          )}
+          {brand.tiktok && (
+            <Button asChild variant="outline" className="border-paper/30 bg-transparent text-paper hover:bg-paper/10 hover:text-paper">
+              <a href={brand.tiktok} target="_blank" rel="noopener noreferrer">
+                <TikTokIcon className="h-4 w-4" /> Follow on TikTok
+              </a>
+            </Button>
+          )}
+        </div>
       </Reveal>
     </section>
   );

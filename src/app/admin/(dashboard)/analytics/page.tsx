@@ -16,10 +16,12 @@ import { RevenueChart } from "@/components/admin/charts/revenue-chart";
 import { CategoryBarChart } from "@/components/admin/charts/category-bar-chart";
 import { formatCurrency } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Analytics — Admin" };
 
 export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
+  await requireAdminPage();
   const sp = await searchParams;
   const range = (typeof sp.range === "string" ? sp.range : "30d") as DateRangeKey;
 

@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { allProductsAdmin, listCategories } from "@/lib/services/products-service";
+import { siteUrl } from "@/lib/site-url";
 
-const BASE_URL = "https://tuana.example.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const BASE_URL = siteUrl();
   const staticRoutes = ["", "/shop", "/about", "/contact", "/shipping", "/returns", "/privacy", "/terms"].map((path) => ({
     url: `${BASE_URL}${path}`,
     lastModified: new Date(),

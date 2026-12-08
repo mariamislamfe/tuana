@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { listCoupons } from "@/lib/services/coupons-service";
 import { CouponsTable } from "@/components/admin/coupons-table";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Marketing — Admin" };
 
 export default async function AdminMarketingPage() {
+  await requireAdminPage();
   return (
     <div className="flex flex-col gap-5 pb-10">
       <div>

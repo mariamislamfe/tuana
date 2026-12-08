@@ -195,6 +195,10 @@ export interface Order {
   timeline: OrderEvent[];
   createdAt: string;
   updatedAt: string;
+  /** Set by the checkout page once per attempt, so a double submit can't create two orders. */
+  requestId?: string;
+  /** Delivery notes from the customer. */
+  notes?: string;
 }
 
 export type DiscountType = "percentage" | "fixed" | "free_shipping";

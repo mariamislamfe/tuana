@@ -12,7 +12,30 @@ import { cn } from "@/lib/utils";
 
 /** Small, cached preview via the image optimizer so huge originals don't slow the dashboard. */
 function previewSrc(url: string, width = 750) {
-  return url.startsWith("http") || url.startsWith("/") ? `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=70` : url;
+  return url.startsWith("http") || url.startsWith("/") ? `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=75` : url;
+}
+
+/**
+ * Big phone photos are shrunk in the browser first (longest side 2000px,
+ * WebP), so the upload stays well under the host's request size limit. The
+ * server checks and re-encodes the result anyway. GIFs and anything the
+ * browser can't decode go up as they are.
+ */
+async function shrinkForUpload(file: File): Promise<File> {
+  if (file.type === "image/gif" || file.size < 1_500_000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+    return blob && blob.size < file.size ? new File([blob], "upload.webp", { type: "image/webp" }) : file;
+  } catch {
+    return file;
+  }
 }
 
 /**
@@ -35,10 +58,10 @@ export function ImageField({
   const [presetsOpen, setPresetsOpen] = useState(false);
 
   function upload(file: File) {
-    const form = new FormData();
-    form.set("file", file);
     startTransition(async () => {
-      const result = await uploadImageAction(form);
+      const form = new FormData();
+      form.set("file", await shrinkForUpload(file));
+      const result = await uploadImageAction(form).catch(() => ({ ok: false, url: undefined, message: "The upload didn't go through. Check your connection and try again." }));
       if (result.ok && result.url) {
         onChange(result.url);
         toast({ title: "Image uploaded", variant: "success" });
@@ -82,7 +105,7 @@ export function ImageField({
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif"
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];

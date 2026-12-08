@@ -6,6 +6,7 @@ import { findAdminByEmail, verifyAdminPassword } from "@/lib/auth/admin-users";
 import { createSessionToken, ADMIN_COOKIE } from "@/lib/auth/session";
 import { resolveRole } from "@/lib/auth/roles";
 import { hasSupabase } from "@/lib/db/env";
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export interface AdminLoginState {
@@ -15,6 +16,11 @@ export interface AdminLoginState {
 export async function loginAdminAction(_prev: AdminLoginState, formData: FormData): Promise<AdminLoginState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const ip = await clientIp();
+  for (const key of [`admin-login:ip:${ip}`, `admin-login:email:${email.toLowerCase()}`]) {
+    const limited = rateLimit(key, 10, 15 * 60 * 1000);
+    if (!limited.ok) return { error: `Too many sign-in attempts. Try again in ${limited.retryInMin} minutes.` };
+  }
 
   if (hasSupabase()) {
     const sb = await supabaseServer();

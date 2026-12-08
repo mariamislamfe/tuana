@@ -18,8 +18,10 @@ import { TopProductsList } from "@/components/admin/top-products-list";
 import { RecentOrdersTable } from "@/components/admin/recent-orders-table";
 import { formatCurrency } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export default async function AdminDashboardPage({ searchParams }: PageProps<"/admin">) {
+  await requireAdminPage();
   const sp = await searchParams;
   const range = (typeof sp.range === "string" ? sp.range : "30d") as DateRangeKey;
 

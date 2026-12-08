@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { listCategories, allProductsAdmin } from "@/lib/services/products-service";
 import { CategoriesGrid } from "./categories-grid";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const metadata: Metadata = { title: "Categories — Admin" };
 
 export default async function AdminCategoriesPage() {
+  await requireAdminPage();
   const categories = (await listCategories());
   const products = (await allProductsAdmin());
   const counts: Record<string, number> = {};

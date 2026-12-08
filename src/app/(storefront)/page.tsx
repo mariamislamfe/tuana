@@ -39,7 +39,7 @@ export default async function HomePage() {
       <Feedback feedback={home.feedback} />
       <ProductSection eyebrow={home.newArrivals.eyebrow} title={home.newArrivals.heading} products={(await newArrivals(8))} viewAllHref="/shop?tag=new" />
       <VisitStore brand={brand} />
-      <Newsletter newsletter={home.newsletter} />
+      <Newsletter newsletter={home.newsletter} brand={brand} />
     </>
   );
 }

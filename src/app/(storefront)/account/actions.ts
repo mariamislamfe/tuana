@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { findCustomerByEmail, verifyCustomerPassword, registerCustomer } from "@/lib/auth/customer-accounts";
 import { createSessionToken, CUSTOMER_COOKIE } from "@/lib/auth/session";
 import { hasSupabase } from "@/lib/db/env";
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export interface AuthState {
@@ -26,6 +27,11 @@ async function establishSession(id: string, name: string, email: string) {
 export async function loginCustomerAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const ip = await clientIp();
+  for (const key of [`customer-login:ip:${ip}`, `customer-login:email:${email.toLowerCase()}`]) {
+    const limited = rateLimit(key, 10, 15 * 60 * 1000);
+    if (!limited.ok) return { error: `Too many sign-in attempts. Try again in ${limited.retryInMin} minutes.` };
+  }
 
   if (hasSupabase()) {
     const sb = await supabaseServer();
@@ -47,6 +53,9 @@ export async function registerCustomerAction(_prev: AuthState, formData: FormDat
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+
+  const signups = rateLimit(`register:${await clientIp()}`, 5, 60 * 60 * 1000);
+  if (!signups.ok) return { error: `Too many new accounts from this connection. Try again in ${signups.retryInMin} minutes.` };
 
   if (!name || !email || password.length < 8) {
     return { error: "Please fill out every field — password must be at least 8 characters." };

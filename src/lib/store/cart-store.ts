@@ -66,7 +66,13 @@ export const useCartStore = create<CartState>()(
       clear: () => set({ items: [], coupon: null }),
       setCoupon: (coupon) => set({ coupon }),
     }),
-    { name: "tuana-cart" }
+    // Only the bag itself is remembered; the drawer always starts closed.
+    {
+      name: "tuana-cart",
+      partialize: (s) => ({ items: s.items, coupon: s.coupon }),
+      // Older saves also stored isOpen; ignore it so the drawer never pops open on load.
+      merge: (saved, current) => ({ ...current, ...(saved as Partial<CartState>), isOpen: false }),
+    }
   )
 );
 

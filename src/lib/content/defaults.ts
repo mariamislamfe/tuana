@@ -82,11 +82,11 @@ export function defaultContent(): SiteContent {
       },
       newsletter: {
         eyebrow: "Join the girls",
-        heading: "Get 10% off your first order.",
-        body: "New drops, restocks and little pink surprises — first. No spam, unsubscribe any time.",
-        buttonLabel: "Subscribe",
-        successTitle: "You're on the list",
-        successBody: "Look out for 10% off your first order.",
+        heading: "See the new drops first.",
+        body: "New arrivals, restocks and little pink surprises land on our Instagram and TikTok before anywhere else.",
+        buttonLabel: "Follow on Instagram",
+        successTitle: "",
+        successBody: "",
       },
     },
     footer: {
@@ -96,9 +96,9 @@ export function defaultContent(): SiteContent {
     productPage: {
       shippingNote: "We'll message you as soon as your order leaves the store.",
       returnsNote:
-        "Free returns within 30 days of delivery on unopened items in original packaging. Start a return from your account order history and we'll email a prepaid label.",
+        "Check your order when it arrives. If something is damaged or not what you ordered, message us on WhatsApp within 48 hours and we'll sort it out. Opened makeup and skincare can't be returned for hygiene reasons.",
       shippingLine: "Delivered across Egypt in 2–5 days.",
-      returnsLine: "Free 30-day returns on unopened items.",
+      returnsLine: "Pay cash on delivery.",
     },
     about: {
       eyebrow: "Our story",
@@ -108,7 +108,7 @@ export function defaultContent(): SiteContent {
           text: "Tuana is the pink store in Quweisna where makeup, skincare, perfume and all the cute little extras live under one roof — your favorite finds, all in one place.",
         },
         {
-          text: "Come by to swatch, browse the arches and leave with a pink box tied with a bow — or order online and we'll bring it to you anywhere in Egypt.",
+          text: "Come by to swatch, browse the shelves and leave with a pink box tied with a bow — or order online and we'll bring it to you anywhere in Egypt.",
         },
         {
           text: "Questions about a shade, a product or your order? Message us on WhatsApp — a real person on our team will answer.",
@@ -122,33 +122,34 @@ export function defaultContent(): SiteContent {
         { q: "Where do you deliver?", a: "Anywhere in Egypt. You can also pick up from the store in Quweisna." },
         { q: "How long does delivery take?", a: "Usually 2–5 days depending on your governorate. We'll message you when your order is on its way." },
         { q: "Is shipping free?", a: "Orders over EGP 3,000 ship free. Below that, shipping is a flat EGP 60." },
-        { q: "How do I track my order?", a: "Check your order status any time from your account, or message us on WhatsApp with your order number." },
+        { q: "How do I pay?", a: "Cash on delivery. We call or WhatsApp you to confirm your order before it ships, and you pay when it arrives." },
+        { q: "How do I track my order?", a: "Message us on WhatsApp with your order number and we'll tell you where it is." },
       ],
     },
     returns: {
       heading: "Returns",
       items: [
-        { q: "What's your return policy?", a: "Unopened items in original packaging can be returned within 30 days of delivery for a full refund." },
-        { q: "How do I start a return?", a: "Sign in to your account, open the order from your order history, and start a return. We'll email a prepaid return label." },
-        { q: "How long do refunds take?", a: "Refunds are issued to your original payment method within 5–7 business days of us receiving your return." },
-        { q: "Can I exchange an item instead?", a: "Yes — note your preferred shade, size, or scent when starting a return and we'll ship the replacement as soon as the original is on its way back to us." },
+        { q: "Something arrived damaged or wrong. What now?", a: "Message us on WhatsApp within 48 hours of delivery with your order number and a photo, and we'll replace it or refund you." },
+        { q: "Can I return something I changed my mind about?", a: "Unopened items in their original packaging can be returned within 14 days of delivery. Message us on WhatsApp to arrange it." },
+        { q: "Can I return opened makeup or skincare?", a: "No — for hygiene reasons, opened or used makeup, skincare and perfume can't be returned unless they arrived damaged." },
+        { q: "How do refunds work?", a: "Since you pay cash on delivery, we refund by Vodafone Cash, InstaPay or in the store once we receive the item back." },
       ],
     },
     contact: {
       heading: "Contact Us",
       intro: "Questions about an order, a shade or a product? Message us — the fastest way is WhatsApp.",
-      email: "support@tuana.example.com",
-      hours: "WhatsApp 01551484645 · or visit the store in Quweisna",
+      email: "",
+      hours: "",
     },
     privacy: {
       heading: "Privacy Policy",
       updated: "Last updated September 2026",
       sections: [
-        { title: "What we collect", body: "When you shop with us, we collect the information needed to fulfill your order: name, email, shipping and billing address, and payment details (processed securely by our payment provider — we never store full card numbers). We also collect basic usage data to keep the site running well." },
-        { title: "How we use it", body: "Your information is used to process orders, provide customer support, and — if you opt in — send you occasional product updates. We do not sell your personal information to third parties." },
-        { title: "Third parties", body: "We share order information with the carriers who ship it and our payment processor to complete transactions. Each partner is contractually required to handle your data responsibly." },
-        { title: "Your choices", body: "You can access, correct, or delete your account information at any time from your account page, or by emailing us. You can unsubscribe from marketing email at any time using the link in any message." },
-        { title: "Cookies", body: "We use cookies to keep you signed in, remember your cart, and understand how the site is used so we can improve it. You can disable cookies in your browser, though some features may not work as expected." },
+        { title: "What we collect", body: "When you order, we collect what we need to deliver it: your name, phone number, address and, if you give it, your email. You pay cash on delivery, so we never ask for card details." },
+        { title: "How we use it", body: "To confirm and deliver your order and to answer your questions. We do not sell your personal information." },
+        { title: "Who we share it with", body: "Only the courier who delivers your order sees your name, phone and address." },
+        { title: "Your choices", body: "Message us on WhatsApp any time to see, correct or delete the information we hold about you." },
+        { title: "Cookies and ads", body: "We use cookies to remember your cart and keep you signed in. We also use the Meta (Facebook/Instagram) and TikTok pixels to measure our ads, which lets those companies know which pages you visit and when you order. You can block cookies in your browser; your cart may not be remembered then." },
       ],
     },
     terms: {
@@ -157,8 +158,8 @@ export function defaultContent(): SiteContent {
       sections: [
         { title: "Orders", body: "By placing an order, you're offering to purchase a product subject to these terms. We reserve the right to refuse or cancel any order — for example, in cases of suspected fraud or pricing errors — and will notify you if this happens." },
         { title: "Pricing", body: "All prices are listed in Egyptian pounds (EGP) and are subject to change without notice. If a product's listed price is incorrect, we'll contact you before shipping." },
-        { title: "Shipping & risk of loss", body: "Risk of loss and title for items purchased pass to you upon delivery to the carrier. See our Shipping page for estimated delivery windows." },
-        { title: "Returns", body: "Unopened items may be returned within 30 days of delivery per our Returns policy. Final-sale items, if any, will be clearly marked at checkout." },
+        { title: "Payment and delivery", body: "You pay cash on delivery. We confirm every order by phone or WhatsApp before shipping. See our Shipping page for delivery times and fees." },
+        { title: "Returns", body: "Returns follow our Returns page: damaged or wrong items within 48 hours, unopened items within 14 days." },
         { title: "Skin & allergies", body: "Skincare and makeup can affect people differently. Please review ingredients and patch-test new products; stop use and consult a professional if irritation occurs." },
         { title: "Limitation of liability", body: "Tuana is not liable for indirect, incidental, or consequential damages arising from the use of our products or this website, to the extent permitted by law." },
       ],

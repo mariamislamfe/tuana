@@ -35,3 +35,9 @@ export function localPhone(number: string) {
   const digits = number.replace(/\D/g, "");
   return digits.startsWith("20") ? `0${digits.slice(2)}` : digits;
 }
+
+/** https://www.instagram.com/tuana.egystore/ → @tuana.egystore */
+export function socialHandle(url: string) {
+  const last = url.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() ?? "";
+  return last ? `@${last.replace(/^@/, "")}` : url;
+}

@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { placeOrder, type PlaceOrderInput } from "@/lib/services/checkout-service";
 
 export interface PlacedOrder {
   number: string;
   email: string;
+  phone: string;
   name: string;
   items: { title: string; variantTitle: string; quantity: number; price: number; image: string }[];
   subtotal: number;
@@ -19,6 +22,9 @@ export interface PlacedOrder {
 export type PlaceOrderActionResult = { ok: true; order: PlacedOrder } | { ok: false; message: string };
 
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderActionResult> {
+  const limited = rateLimit(`order:${await clientIp()}`, 8, 10 * 60 * 1000);
+  if (!limited.ok) return { ok: false, message: `Too many orders from this connection. Try again in ${limited.retryInMin} minutes.` };
+
   const user = await getCurrentUser("customer");
 
   const result = await placeOrder(input, user?.id ?? null);
@@ -31,6 +37,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     order: {
       number: o.number,
       email: o.email,
+      phone: o.shippingAddress.phone,
       name: o.customerName,
       items: o.items.map((i) => ({ title: i.title, variantTitle: i.variantTitle, quantity: i.quantity, price: i.price, image: i.image })),
       subtotal: o.subtotal,
