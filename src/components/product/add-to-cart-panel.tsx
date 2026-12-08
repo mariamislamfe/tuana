@@ -117,10 +117,10 @@ export function AddToCartPanel({ product, shippingLine, returnsLine }: { product
       </div>
 
       <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-        <Button size="lg" className="flex-1" onClick={handleAdd} disabled={outOfStock}>
+        <Button size="lg" className="w-full text-[16px] sm:w-auto sm:flex-1" onClick={handleAdd} disabled={outOfStock}>
           Add to Bag
         </Button>
-        <Button size="lg" variant="outline" className="flex-1" onClick={handleBuyNow} disabled={outOfStock}>
+        <Button size="lg" variant="outline" className="w-full text-[16px] sm:w-auto sm:flex-1" onClick={handleBuyNow} disabled={outOfStock}>
           Buy Now
         </Button>
       </div>

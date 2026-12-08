@@ -83,10 +83,10 @@ export default function ConfirmationPage() {
       </div>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Button asChild variant="outline" className="flex-1">
+        <Button asChild size="lg" variant="outline" className="w-full sm:w-auto sm:flex-1">
           <Link href="/contact">Questions? Contact us</Link>
         </Button>
-        <Button asChild className="flex-1">
+        <Button asChild size="lg" className="w-full sm:w-auto sm:flex-1">
           <Link href="/shop">Continue Shopping</Link>
         </Button>
       </div>

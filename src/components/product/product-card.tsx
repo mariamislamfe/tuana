@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, Eye } from "lucide-react";
+import { Heart, Eye, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { formatCurrency, discountPercent, cn } from "@/lib/utils";
 import { RatingStars } from "./rating-stars";
@@ -73,7 +73,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             <Heart className={cn("h-4 w-4 transition-transform", hasWish && "anim-bump fill-accent text-accent")} strokeWidth={1.6} />
           </button>
 
-          <div className="absolute inset-x-0 bottom-0 flex translate-y-full gap-2 p-2.5 transition-transform duration-300 ease-out group-hover:translate-y-0">
+          <div className="absolute inset-x-0 bottom-0 hidden translate-y-full gap-2 p-2.5 sm:flex transition-transform duration-300 ease-out group-hover:translate-y-0">
             <button
               onClick={quickAdd}
               disabled={product.totalInventory === 0}
@@ -111,6 +111,14 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               <span className="text-[13px] text-ink-3 line-through">{formatCurrency(product.compareAtPrice)}</span>
             )}
           </div>
+          <button
+            onClick={quickAdd}
+            disabled={product.totalInventory === 0}
+            className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[14px] font-bold text-paper transition-colors active:bg-accent disabled:opacity-40 sm:hidden"
+          >
+            <ShoppingBag className="h-4 w-4" strokeWidth={2} />
+            {product.totalInventory === 0 ? "Sold out" : singleVariant ? "Add to bag" : "Choose options"}
+          </button>
         </div>
       </div>
 
