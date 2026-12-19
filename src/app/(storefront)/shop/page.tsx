@@ -22,6 +22,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
     sort: (sp.sort as never) ?? "featured",
   }));
 
+  const filtered = ["q", "min", "max", "inStock", "rating", "tag"].some((k) => sp[k]);
   const title = sp.tag === "new" ? "New Arrivals" : sp.tag === "bestseller" ? "Best Sellers" : "Shop All";
 
   return (
@@ -45,7 +46,11 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
           </div>
 
           {products.length === 0 ? (
-            <EmptyState title="No products match those filters" description="Try adjusting or clearing your filters." />
+            filtered ? (
+              <EmptyState title="No products match those filters" description="Try adjusting or clearing your filters." />
+            ) : (
+              <EmptyState title="New boxes are on the way" description="We're packing the next drop. Check back soon, or follow us on Instagram and TikTok." />
+            )
           ) : (
             <ProductGrid products={products} />
           )}

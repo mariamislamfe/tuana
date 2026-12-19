@@ -1,19 +1,21 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { ExternalLink, FileText, RefreshCw, Truck } from "lucide-react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { CheckCircle2, ExternalLink, FileText, RefreshCw, Truck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/lib/store/toast-store";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import {
+  acceptAndShipAction,
   bostaDistrictsAction,
   createBostaShipmentAction,
   refreshBostaStatusAction,
+  rejectOrderAction,
   type ShipActionState,
 } from "@/app/admin/(dashboard)/orders/actions";
-import type { Shipment } from "@/lib/types";
+import type { OrderDeposit, Shipment } from "@/lib/types";
 
 interface City { id: string; name: string; nameAr: string }
 interface District { id: string; name: string; nameAr: string; zone: string }
@@ -22,6 +24,9 @@ export interface BostaCardProps {
   connected: boolean;
   order: { id: string; number: string; total: number; cancelled: boolean; itemsCount: number; description: string; address: string; notes: string };
   shipment?: Shipment;
+  deposit?: OrderDeposit;
+  /** Area picked at checkout from Bosta's list, e.g. "Quweisna, Monufia". Empty for older orders. */
+  shipsTo: string;
   cities: City[];
   initialCityId: string;
   initialDistricts: District[];
@@ -51,11 +56,128 @@ export function BostaShipmentCard(props: BostaCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Truck className="h-4 w-4" /> Bosta shipping
+          <Truck className="h-4 w-4" /> {props.shipment ? "Bosta shipping" : "Accept & ship"}
         </CardTitle>
       </CardHeader>
-      <CardContent>{props.shipment ? <Tracking orderId={props.order.id} shipment={props.shipment} /> : <ShipForm {...props} />}</CardContent>
+      <CardContent>
+        {props.deposit && <DepositInfo deposit={props.deposit} total={props.order.total} />}
+        {props.shipment ? (
+          <Tracking orderId={props.order.id} shipment={props.shipment} />
+        ) : !props.connected ? (
+          <NotConnected />
+        ) : props.order.cancelled ? (
+          <p className="text-[13px] text-ink-3">This order is cancelled.</p>
+        ) : (
+          <>
+            <AcceptPanel {...props} />
+            <details className="group mt-4 border-t border-line pt-3" open={!props.shipsTo}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium text-ink-2 hover:text-ink">
+                Edit shipping details
+              </summary>
+              <div className="mt-2">
+                <ShipForm {...props} />
+              </div>
+            </details>
+          </>
+        )}
+      </CardContent>
     </Card>
+  );
+}
+
+function NotConnected() {
+  return (
+    <p className="text-[13px] leading-relaxed text-ink-2">
+      Bosta isn&apos;t connected. Add <code dir="ltr">BOSTA_API_KEY</code> in Vercel → Settings → Environment Variables, then redeploy.
+    </p>
+  );
+}
+
+function DepositInfo({ deposit, total }: { deposit: OrderDeposit; total: number }) {
+  const confirmed = deposit.status === "confirmed";
+  return (
+    <div className={`mb-4 rounded-sm px-3.5 py-3 text-[13px] ${confirmed ? "bg-success/10" : "bg-warning/10"}`}>
+      <p className={`font-semibold ${confirmed ? "text-success" : "text-warning"}`}>
+        {confirmed ? "Deposit received" : "Check the deposit before accepting"}
+      </p>
+      <div className="mt-1.5 flex flex-col gap-1 text-ink-2">
+        <span>
+          {deposit.percent}% deposit: <strong dir="ltr" className="text-ink">{formatCurrency(deposit.amount)}</strong> by{" "}
+          {deposit.method === "instapay" ? "InstaPay" : "wallet"}
+        </span>
+        <span>
+          From: <span dir="ltr" className="font-medium text-ink">{deposit.sender || "— (number sent on WhatsApp)"}</span>
+        </span>
+        {deposit.target && (
+          <span>
+            To: <span dir="ltr">{deposit.target}</span>
+          </span>
+        )}
+        <span>
+          Courier collects: <span dir="ltr">{formatCurrency(Math.max(0, total - deposit.amount))}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function AcceptPanel({ order, deposit, shipsTo }: BostaCardProps) {
+  const [pending, start] = useTransition();
+  // A fast double click fires twice before the button re-renders as disabled.
+  const busy = useRef(false);
+  const run = (fn: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    start(async () => {
+      try {
+        await fn();
+      } finally {
+        busy.current = false;
+      }
+    });
+  };
+  const cod = Math.max(0, order.total - (deposit?.amount ?? 0));
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        {shipsTo ? (
+          <>
+            Ships to <span className="font-medium text-ink-2">{shipsTo}</span>. Bosta collects <span dir="ltr">{formatCurrency(cod)}</span> on delivery.
+          </>
+        ) : (
+          <>The customer&apos;s area wasn&apos;t picked from Bosta&apos;s list. We&apos;ll try to match it, or use the form below.</>
+        )}
+      </p>
+      <Button
+        className="w-full gap-2"
+        disabled={pending}
+        onClick={() => {
+          const q = deposit ? `Deposit of ${formatCurrency(deposit.amount)} received? ` : "";
+          if (busy.current || !confirm(`${q}Accept ${order.number} and send it to Bosta now? A courier will come to pick it up.`)) return;
+          run(async () => {
+            const r = await acceptAndShipAction(order.id);
+            toast({ title: r.ok ? "Accepted and sent to Bosta" : "Couldn't send to Bosta", description: r.message, variant: r.ok ? "success" : "danger" });
+          });
+        }}
+      >
+        <CheckCircle2 className="h-4 w-4" /> {pending ? "Sending to Bosta…" : "Accept & ship"}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="min-h-11 gap-1.5 self-center text-danger"
+        disabled={pending}
+        onClick={() => {
+          if (busy.current || !confirm(`Reject ${order.number}? It will be cancelled and its stock returned.`)) return;
+          run(async () => {
+            const r = await rejectOrderAction(order.id);
+            toast({ title: r.ok ? "Order rejected" : "Couldn't reject", description: r.message, variant: r.ok ? "success" : "danger" });
+          });
+        }}
+      >
+        <XCircle className="h-3.5 w-3.5" /> Reject order
+      </Button>
+    </div>
   );
 }
 
@@ -109,7 +231,7 @@ function Tracking({ orderId, shipment }: { orderId: string; shipment: Shipment }
   );
 }
 
-function ShipForm({ connected, order, cities, initialCityId, initialDistricts, initialDistrictId, customerArea }: BostaCardProps) {
+function ShipForm({ order, deposit, cities, initialCityId, initialDistricts, initialDistrictId, customerArea }: BostaCardProps) {
   const [state, action, sending] = useActionState<ShipActionState, FormData>(createBostaShipmentAction, {});
   const [cityId, setCityId] = useState(initialCityId);
   const [districts, setDistricts] = useState(initialDistricts);
@@ -119,15 +241,6 @@ function ShipForm({ connected, order, cities, initialCityId, initialDistricts, i
   useEffect(() => {
     if (state.ok) toast({ title: "Sent to Bosta", description: state.message, variant: "success" });
   }, [state]);
-
-  if (!connected) {
-    return (
-      <p className="text-[13px] leading-relaxed text-ink-2">
-        Bosta isn&apos;t connected. Add <code dir="ltr">BOSTA_API_KEY</code> in Vercel → Settings → Environment Variables, then redeploy.
-      </p>
-    );
-  }
-  if (order.cancelled) return <p className="text-[13px] text-ink-3">This order is cancelled.</p>;
 
   const city = cities.find((c) => c.id === cityId);
 
@@ -139,9 +252,7 @@ function ShipForm({ connected, order, cities, initialCityId, initialDistricts, i
       }}
       className="flex flex-col gap-3.5"
     >
-      <p className="text-[12.5px] leading-relaxed text-ink-3">
-        Confirm the order with the customer first. Check the area below: Bosta only accepts areas from its own list.
-      </p>
+      <p className="text-[12.5px] leading-relaxed text-ink-3">Bosta only accepts areas from its own list.</p>
       <input type="hidden" name="orderId" value={order.id} />
       <input type="hidden" name="cityName" value={city?.name ?? ""} />
 
@@ -217,7 +328,7 @@ function ShipForm({ connected, order, cities, initialCityId, initialDistricts, i
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="bosta-cod">Cash to collect (EGP)</Label>
-          <Input id="bosta-cod" name="cod" type="number" dir="ltr" min={0} max={30000} step="0.01" defaultValue={order.total} required />
+          <Input id="bosta-cod" name="cod" type="number" dir="ltr" min={0} max={30000} step="0.01" defaultValue={Math.max(0, order.total - (deposit?.amount ?? 0))} required />
         </div>
         <div>
           <Label htmlFor="bosta-items">Items</Label>

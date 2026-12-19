@@ -4,6 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { WhatsAppIcon, whatsappHref } from "@/components/brand/social-icons";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 
@@ -18,6 +19,8 @@ interface LastOrder {
   shipping: number;
   tax: number;
   total: number;
+  deposit?: { amount: number; percent: number; method: "wallet" | "instapay"; target: string };
+  whatsapp?: string;
 }
 
 const subscribe = () => () => {};
@@ -49,10 +52,47 @@ export default function ConfirmationPage() {
         <CheckCircle2 className="h-11 w-11 text-success" strokeWidth={1.3} />
         <h1 className="mt-5 font-display text-3xl text-ink">Order received</h1>
         <p className="mt-2 max-w-sm text-[14.5px] text-ink-3">
-          Thank you, {order.name.split(" ")[0]}. We&apos;ll call or WhatsApp you{order.phone ? <> on <span dir="ltr">{order.phone}</span></> : null} to confirm, then ship it. You pay cash on delivery.
+          {order.deposit ? (
+            <>
+              Thank you, {order.name.split(" ")[0]}. We ship as soon as we receive your deposit. You pay the rest in cash on delivery.
+            </>
+          ) : (
+            <>
+              Thank you, {order.name.split(" ")[0]}. We&apos;ll call or WhatsApp you{order.phone ? <> on <span dir="ltr">{order.phone}</span></> : null} to confirm, then ship it. You pay cash on delivery.
+            </>
+          )}
         </p>
         <p className="mt-4 rounded-xs bg-surface px-3 py-1.5 text-[13px] font-medium text-ink">Order {order.number}</p>
       </div>
+
+      {order.deposit && (
+        <div className="mt-8 rounded-md border border-ink bg-paper-raised p-5 text-[13.5px] leading-relaxed text-ink-2">
+          <p>
+            Deposit ({order.deposit.percent}%): <strong dir="ltr" className="text-ink">{formatCurrency(order.deposit.amount)}</strong> by{" "}
+            {order.deposit.method === "instapay" ? "InstaPay" : "wallet"}
+            {order.deposit.target ? (
+              <>
+                {" "}to <strong dir="ltr" className="text-ink">{order.deposit.target}</strong>
+              </>
+            ) : (
+              <>. We&apos;ll WhatsApp you the number to send it to.</>
+            )}
+          </p>
+          <p className="mt-1">
+            Cash on delivery: <span dir="ltr">{formatCurrency(order.total - order.deposit.amount)}</span>
+          </p>
+          {order.whatsapp && (
+            <a
+              href={whatsappHref(order.whatsapp, `Hi! Here is the deposit screenshot for order ${order.number}.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#25d366] px-5 text-[13.5px] font-medium text-white"
+            >
+              <WhatsAppIcon className="h-4 w-4" /> Send the transfer screenshot
+            </a>
+          )}
+        </div>
+      )}
 
       <div className="mt-10 rounded-md border border-line bg-paper-raised p-6">
         <ul className="flex flex-col gap-4">

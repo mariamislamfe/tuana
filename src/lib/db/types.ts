@@ -36,6 +36,8 @@ export interface Db {
   orders: {
     list(): Promise<Order[]>;
     get(idOrNumber: string): Promise<Order | null>;
+    /** The order a checkout attempt already created, if any. */
+    findByRequestId(requestId: string): Promise<Order | null>;
     upsert(order: Order): Promise<void>;
   };
 }

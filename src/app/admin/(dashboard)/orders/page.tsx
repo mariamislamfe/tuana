@@ -67,6 +67,10 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                         <p className="text-ink-2">{o.shipment.stateLabel}</p>
                         <p dir="ltr" className="text-start text-[12px] text-ink-3">{o.shipment.trackingNumber}</p>
                       </>
+                    ) : o.status === "cancelled" ? (
+                      <span className="text-[12px] text-ink-3">—</span>
+                    ) : o.deposit?.status === "awaiting" ? (
+                      <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[12px] font-medium text-warning">Check deposit</span>
                     ) : (
                       <span className="text-[12px] text-ink-3">Not sent</span>
                     )}

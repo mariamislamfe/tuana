@@ -36,6 +36,14 @@ export async function updateStoreSettingsAction(formData: FormData): Promise<Act
   const tiktok = parsePixelIds(String(formData.get("tiktokPixelIds") ?? ""), "tiktok");
   if ("error" in tiktok) return { ok: false, message: tiktok.error };
 
+  const depositPercent = Number(formData.get("depositPercent") ?? 25);
+  if (!Number.isInteger(depositPercent) || depositPercent < 0 || depositPercent > 100) return { ok: false, message: "Deposit must be a whole number from 0 to 100." };
+  const walletNumber = String(formData.get("walletNumber") ?? "").replace(/[\s-]/g, "");
+  if (walletNumber && !/^01[0125]\d{8}$/.test(walletNumber)) return { ok: false, message: "Wallet number must be an Egyptian mobile number, e.g. 01012345678." };
+  const instapayAddress = String(formData.get("instapayAddress") ?? "").trim().replace(/\s+/g, "");
+  if (instapayAddress && !/^[\w.+-]{3,40}(@instapay)?$/i.test(instapayAddress)) return { ok: false, message: "InstaPay must be a mobile number or an address like name@instapay." };
+  if (depositPercent > 0 && !walletNumber && !instapayAddress) return { ok: false, message: "Add the wallet or InstaPay number that receives deposits, or set the deposit to 0." };
+
   await updateStoreSettings({
     storeName: String(formData.get("storeName") ?? "").slice(0, 120),
     supportEmail: String(formData.get("supportEmail") ?? "").slice(0, 200),
@@ -49,7 +57,11 @@ export async function updateStoreSettingsAction(formData: FormData): Promise<Act
     lowStockNotifications: formData.get("lowStockNotifications") === "on",
     metaPixelIds: meta.ids,
     tiktokPixelIds: tiktok.ids,
+    depositPercent,
+    walletNumber,
+    instapayAddress,
   });
+  revalidatePath("/checkout");
   revalidatePath("/admin/settings");
   // Pixels are rendered by the storefront layout.
   revalidatePath("/", "layout");

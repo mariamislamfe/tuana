@@ -74,6 +74,7 @@ export const fileDb: Db = {
   orders: {
     list: async () => [...orders.get()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     get: async (key) => orders.get().find((o) => o.id === key || o.number === key) ?? null,
+    findByRequestId: async (id) => orders.get().find((o) => o.requestId === id) ?? null,
     upsert: async (o) => upsertById(orders, o),
   },
 };

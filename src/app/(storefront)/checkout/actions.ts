@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { placeOrder, type PlaceOrderInput } from "@/lib/services/checkout-service";
+import { getSiteContent } from "@/lib/content/site-content";
 
 export interface PlacedOrder {
   number: string;
@@ -17,12 +18,16 @@ export interface PlacedOrder {
   shipping: number;
   tax: number;
   total: number;
+  deposit?: { amount: number; percent: number; method: "wallet" | "instapay"; target: string };
+  /** Store WhatsApp, for sending the transfer screenshot. */
+  whatsapp?: string;
 }
 
 export type PlaceOrderActionResult = { ok: true; order: PlacedOrder } | { ok: false; message: string };
 
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderActionResult> {
-  const limited = rateLimit(`order:${await clientIp()}`, 8, 10 * 60 * 1000);
+  // Generous: many customers on mobile data share one IP (carrier NAT).
+  const limited = rateLimit(`order:${await clientIp()}`, 30, 10 * 60 * 1000);
   if (!limited.ok) return { ok: false, message: `Too many orders from this connection. Try again in ${limited.retryInMin} minutes.` };
 
   const user = await getCurrentUser("customer");
@@ -32,6 +37,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
 
   revalidatePath("/admin", "layout");
   const o = result.order;
+  const whatsapp = o.deposit ? (await getSiteContent().catch(() => null))?.brand.whatsapp : undefined;
   return {
     ok: true,
     order: {
@@ -45,6 +51,8 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
       shipping: o.shippingCost,
       tax: o.tax,
       total: o.total,
+      deposit: o.deposit ? { amount: o.deposit.amount, percent: o.deposit.percent, method: o.deposit.method, target: o.deposit.target } : undefined,
+      whatsapp: whatsapp || undefined,
     },
   };
 }

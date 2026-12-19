@@ -11,6 +11,7 @@ export default async function CheckoutPage() {
     <CheckoutView
       rules={{ freeShippingThreshold: s.freeShippingThreshold, flatShippingRate: s.flatShippingRate, taxRate: s.taxRate }}
       brandName={content.brand.name}
+      deposit={{ percent: s.depositPercent ?? 0, walletNumber: s.walletNumber ?? "", instapay: s.instapayAddress ?? "" }}
     />
   );
 }

@@ -92,6 +92,15 @@ const normalize = (s: string) =>
     .replace(/^(el|al)[\s-]?|\s(el|al)[\s-]/g, " ")
     .replace(/[^a-z0-9؀-ۿ]+/g, "");
 
+/** Bosta's areas for one of our checkout governorates (public data, cached for a day). */
+export async function bostaAreasFor(governorate: string): Promise<{ cityName: string; areas: BostaDistrict[] }> {
+  const cityName = GOVERNORATE_TO_BOSTA[governorate];
+  if (!cityName) return { cityName: "", areas: [] };
+  const city = (await bostaCities()).find((c) => c.name.toLowerCase() === cityName.toLowerCase());
+  if (!city) return { cityName: "", areas: [] };
+  return { cityName: city.name, areas: await bostaDistricts(city.id) };
+}
+
 /** Best guess of the Bosta district from what the customer typed as their area. */
 export function guessDistrict(districts: BostaDistrict[], typed: string): string {
   const t = normalize(typed);

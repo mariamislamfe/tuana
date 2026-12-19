@@ -56,7 +56,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
           </div>
 
           {products.length === 0 ? (
-            <EmptyState title="No products in this category yet" description="Check back soon, or browse the full catalog." />
+            <EmptyState title="No products in this category yet" description="New boxes are on the way. Check back soon." />
           ) : (
             <ProductGrid products={products} />
           )}

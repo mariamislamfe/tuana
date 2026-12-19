@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextImage from "next/image";
 import Link from "next/link";
-import { Banknote, MessageCircle } from "lucide-react";
+import { Banknote, Copy, MessageCircle, Smartphone, Zap } from "lucide-react";
 import { useCartStore } from "@/lib/store/cart-store";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { calculateTotals, type PricingRules } from "@/lib/services/pricing";
 import { placeOrderAction } from "@/app/(storefront)/checkout/actions";
 import { toast } from "@/lib/store/toast-store";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/tracking";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import { depositFor } from "@/lib/data/store-settings";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -27,7 +28,18 @@ function newRequestId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandName: string }) {
+export interface DepositConfig {
+  percent: number;
+  walletNumber: string;
+  instapay: string;
+}
+
+interface Area { id: string; name: string; nameAr: string }
+
+const selectClass =
+  "h-11 w-full rounded-sm border border-line-strong bg-paper-raised px-3 text-[14px] text-ink outline-none focus-visible:border-ink disabled:opacity-60";
+
+export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rules: PricingRules; brandName: string; deposit: DepositConfig }) {
   const router = useRouter();
   const { items, coupon, clear } = useCartStore();
   const mounted = useMounted();
@@ -40,6 +52,42 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
   const totals = calculateTotals(items, coupon, rules);
   const shipping = totals.shipping;
   const total = totals.total;
+
+  // Deposit (wallet / InstaPay) now, the rest in cash to the courier.
+  const [method, setMethod] = useState<"wallet" | "instapay" | null>(null);
+  const depositAmount = depositFor(total, depositConfig.percent);
+  const hasDeposit = depositAmount > 0;
+  const target = method === "instapay" ? depositConfig.instapay || depositConfig.walletNumber : depositConfig.walletNumber || depositConfig.instapay;
+
+  // The courier's own areas for the chosen governorate; free text if the list can't load.
+  const [areas, setAreas] = useState<Area[] | null>(null);
+  const [areasLoading, setAreasLoading] = useState(false);
+  const [districtId, setDistrictId] = useState("");
+  const areaName = areas?.find((a) => a.id === districtId)?.name ?? "";
+
+  async function loadAreas(governorate: string) {
+    setDistrictId("");
+    setAreas(null);
+    setAreasLoading(true);
+    try {
+      const res = await fetch(`/api/areas?governorate=${encodeURIComponent(governorate)}`);
+      const json = (await res.json()) as { areas?: Area[] };
+      setAreas(json.areas?.length ? json.areas : null);
+    } catch {
+      setAreas(null);
+    } finally {
+      setAreasLoading(false);
+    }
+  }
+
+  async function copyTarget() {
+    try {
+      await navigator.clipboard.writeText(target);
+      toast({ title: "Number copied", variant: "success" });
+    } catch {
+      /* the number is on screen anyway */
+    }
+  }
 
   // InitiateCheckout once per visit to the checkout page, with what's in the bag.
   const checkoutTracked = useRef(false);
@@ -60,6 +108,10 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
       return;
     }
     if (placing) return;
+    if (hasDeposit && !method) {
+      toast({ title: "Choose how you'll send the deposit", description: "Wallet (Vodafone Cash…) or InstaPay.", variant: "danger" });
+      return;
+    }
     const form = new FormData(formEl);
     setPlacing(true);
 
@@ -76,6 +128,9 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
         area: String(form.get("area") ?? ""),
         address: String(form.get("address") ?? ""),
         notes: String(form.get("notes") ?? ""),
+        districtId: String(form.get("districtId") ?? ""),
+        paymentMethod: hasDeposit && method ? method : undefined,
+        sender: String(form.get("sender") ?? ""),
       });
     } catch {
       result = { ok: false, message: "Check your connection and try again." };
@@ -121,7 +176,7 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
       <div className="mb-8 flex items-center justify-between">
         <Link href="/" className="font-display text-xl text-ink">{brandName}</Link>
         <p className="flex items-center gap-1.5 text-[12.5px] text-ink-3">
-          <Banknote className="h-3.5 w-3.5" /> Cash on delivery
+          <Banknote className="h-3.5 w-3.5" /> {hasDeposit ? `${depositConfig.percent}% deposit, rest on delivery` : "Cash on delivery"}
         </p>
       </div>
 
@@ -156,7 +211,8 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
                   name="governorate"
                   required
                   defaultValue=""
-                  className="h-11 w-full rounded-sm border border-line-strong bg-paper-raised px-3 text-[14px] text-ink outline-none focus-visible:border-ink"
+                  onChange={(e) => loadAreas(e.target.value)}
+                  className={selectClass}
                 >
                   <option value="" disabled>
                     Choose...
@@ -170,7 +226,31 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
               </div>
               <div>
                 <Label htmlFor="area">City / area</Label>
-                <Input id="area" name="area" required maxLength={80} autoComplete="address-level2" />
+                {areas ? (
+                  <>
+                    <select id="area" name="districtId" required value={districtId} onChange={(e) => setDistrictId(e.target.value)} className={selectClass}>
+                      <option value="" disabled>
+                        Choose your area...
+                      </option>
+                      {areas.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.nameAr ? `${a.name} — ${a.nameAr}` : a.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input type="hidden" name="area" value={areaName} />
+                  </>
+                ) : (
+                  <Input
+                    id="area"
+                    name="area"
+                    required
+                    maxLength={80}
+                    autoComplete="address-level2"
+                    disabled={areasLoading}
+                    placeholder={areasLoading ? "Loading areas..." : undefined}
+                  />
+                )}
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="address">Address</Label>
@@ -184,14 +264,90 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
           </section>
 
           <section>
-            <h2 className="mb-4 text-[15px] font-semibold text-ink">Payment</h2>
-            <div className="flex items-start gap-3 rounded-sm border border-ink px-4 py-3.5">
-              <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
-              <span>
-                <span className="block text-[13.5px] font-medium text-ink">Cash on delivery</span>
-                <span className="block text-[12.5px] text-ink-3">Pay when your order arrives. Delivery across Egypt.</span>
-              </span>
-            </div>
+            <h2 className="mb-1 text-[15px] font-semibold text-ink">Payment</h2>
+            {hasDeposit ? (
+              <>
+                <p className="mb-4 text-[13px] leading-relaxed text-ink-3">
+                  Send a {depositConfig.percent}% deposit (<span dir="ltr">{formatCurrency(depositAmount)}</span>) to confirm your order. You pay the
+                  rest (<span dir="ltr">{formatCurrency(total - depositAmount)}</span>) in cash when it arrives.
+                </p>
+                <div role="radiogroup" aria-label="Deposit method" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      { id: "wallet", title: "Mobile wallet", sub: "Vodafone Cash, Etisalat Cash, Orange Cash…", Icon: Smartphone },
+                      { id: "instapay", title: "InstaPay", sub: "From any bank app", Icon: Zap },
+                    ] as const
+                  ).map(({ id, title, sub, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={method === id}
+                      onClick={() => setMethod(id)}
+                      className={cn(
+                        "flex min-h-14 items-start gap-3 rounded-sm border px-4 py-3.5 text-start transition-colors",
+                        method === id ? "border-ink bg-surface" : "border-line-strong hover:border-ink"
+                      )}
+                    >
+                      <Icon className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+                      <span>
+                        <span className="block text-[13.5px] font-medium text-ink">{title}</span>
+                        <span className="block text-[12.5px] text-ink-3">{sub}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {method && (
+                  <div className="mt-4 rounded-sm border border-line bg-paper-raised p-4">
+                    {target ? (
+                      <>
+                        <p className="text-[13px] text-ink-2">
+                          Send <strong dir="ltr" className="text-ink">{formatCurrency(depositAmount)}</strong> by {method === "instapay" ? "InstaPay" : "wallet"} to:
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <span dir="ltr" className="select-all text-[20px] font-semibold tracking-wide text-ink">
+                            {target}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={copyTarget}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[12.5px] font-medium text-ink hover:border-ink"
+                          >
+                            <Copy className="h-3.5 w-3.5" /> Copy
+                          </button>
+                        </div>
+                        <div className="mt-4">
+                          <Label htmlFor="sender">{method === "instapay" ? "Your InstaPay number or address" : "The wallet number you sent from"}</Label>
+                          <Input
+                            id="sender"
+                            name="sender"
+                            required
+                            dir="ltr"
+                            inputMode={method === "wallet" ? "tel" : "text"}
+                            maxLength={60}
+                            placeholder={method === "instapay" ? "01012345678 or name@instapay" : "01012345678"}
+                          />
+                          <p className="mt-1 text-[12px] text-ink-3">So we can match your transfer. We confirm it, then ship your order.</p>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[13px] leading-relaxed text-ink-2">
+                        Place your order and we&apos;ll WhatsApp you the number to send the <span dir="ltr">{formatCurrency(depositAmount)}</span> deposit to.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="mt-3 flex items-start gap-3 rounded-sm border border-ink px-4 py-3.5">
+                <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+                <span>
+                  <span className="block text-[13.5px] font-medium text-ink">Cash on delivery</span>
+                  <span className="block text-[12.5px] text-ink-3">Pay when your order arrives. Delivery across Egypt.</span>
+                </span>
+              </div>
+            )}
           </section>
         </div>
 
@@ -242,12 +398,25 @@ export function CheckoutView({ rules, brandName }: { rules: PricingRules; brandN
             <span className="text-[15px] font-medium text-ink">Total</span>
             <span className="text-xl font-medium text-ink">{formatCurrency(total)}</span>
           </div>
+          {hasDeposit && (
+            <div className="mt-3 flex flex-col gap-1.5 rounded-sm bg-surface px-3.5 py-3 text-[13px]">
+              <div className="flex justify-between text-ink">
+                <span>Deposit now ({depositConfig.percent}%)</span>
+                <span dir="ltr" className="font-semibold">{formatCurrency(depositAmount)}</span>
+              </div>
+              <div className="flex justify-between text-ink-2">
+                <span>Cash on delivery</span>
+                <span dir="ltr">{formatCurrency(total - depositAmount)}</span>
+              </div>
+            </div>
+          )}
 
           <Button type="submit" size="lg" className="mt-5 w-full" disabled={placing}>
             {placing ? "Placing your order..." : `Place order · ${formatCurrency(total)}`}
           </Button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" /> We&apos;ll contact you to confirm before shipping.
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" />{" "}
+            {hasDeposit ? "We ship as soon as we receive your deposit." : "We'll contact you to confirm before shipping."}
           </p>
         </div>
       </form>

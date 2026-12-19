@@ -25,11 +25,13 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
   let cities: BostaCity[] = [];
   let districts: BostaDistrict[] = [];
   let cityId = "";
-  if (connected && !order.shipment) {
+  const cityForForm = order.delivery?.bostaCityName || bostaCityName;
+  if (connected && !order.shipment && order.status !== "cancelled") {
     cities = await bostaCities().catch(() => []);
-    cityId = cities.find((c) => c.name.toLowerCase() === bostaCityName.toLowerCase())?.id ?? "";
+    cityId = cities.find((c) => c.name.toLowerCase() === cityForForm.toLowerCase())?.id ?? "";
     if (cityId) districts = await bostaDistricts(cityId).catch(() => []);
   }
+  const shipsTo = order.delivery ? `${order.delivery.districtName}, ${order.delivery.bostaCityName}` : "";
 
   return (
     <div className="flex flex-col gap-6 pb-10">
@@ -194,10 +196,12 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
               notes: (order.notes ?? "").slice(0, 200),
             }}
             shipment={order.shipment}
+            deposit={order.deposit}
+            shipsTo={shipsTo}
             cities={cities}
             initialCityId={cityId}
             initialDistricts={districts}
-            initialDistrictId={guessDistrict(districts, area)}
+            initialDistrictId={order.delivery?.districtId || guessDistrict(districts, area)}
             customerArea={area}
           />
         </div>

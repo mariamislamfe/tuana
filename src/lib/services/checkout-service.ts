@@ -1,6 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
-import type { Order, OrderItem, Address } from "@/lib/types";
+import type { Order, OrderItem, Address, OrderDeposit } from "@/lib/types";
+import { depositFor, instapayTarget } from "@/lib/data/store-settings";
+import { bostaAreasFor } from "@/lib/shipping/bosta";
 import { calculateTotals } from "./pricing";
 import { checkCoupon, findCoupon } from "./coupons-service";
 import { getStoreSettings } from "./settings-service";
@@ -18,6 +20,12 @@ export interface PlaceOrderInput {
   area: string;
   address: string;
   notes: string;
+  /** Bosta district picked from the list (empty when the list couldn't load). */
+  districtId?: string;
+  /** How the deposit was sent. */
+  paymentMethod?: "wallet" | "instapay";
+  /** Number / InstaPay address the deposit was sent from. */
+  sender?: string;
 }
 
 /** Egypt's governorates, for the checkout dropdown and server validation. */
@@ -58,7 +66,7 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
   const phone = clean(input.phone, 20).replace(/[\s-]/g, "");
   const email = clean(input.email, 200).toLowerCase();
   const governorate = GOVERNORATES.find((g) => g === input.governorate);
-  const area = clean(input.area, 80);
+  let area = clean(input.area, 80);
   const address = clean(input.address, 300);
   const notes = clean(input.notes, 500);
 
@@ -72,8 +80,35 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
   const database = db();
 
   // Same checkout attempt sent twice (double click, slow network retry): hand back the first order.
-  const previous = (await database.orders.list()).find((o) => o.requestId === requestId);
+  const previous = await database.orders.findByRequestId(requestId);
   if (previous) return { ok: true, order: previous };
+
+  const settings = await getStoreSettings();
+
+  // Deposit: the customer transfers part of the total before we ship.
+  const depositPercent = settings.depositPercent ?? 0;
+  const method = input.paymentMethod === "instapay" ? "instapay" : input.paymentMethod === "wallet" ? "wallet" : null;
+  const sender = clean(input.sender, 60).replace(/\s/g, "");
+  const target = method === "instapay" ? instapayTarget(settings) : settings.walletNumber || instapayTarget(settings);
+  if (depositPercent > 0) {
+    if (!method) return { ok: false, message: "Choose how you'll send the deposit: wallet or InstaPay." };
+    // No number set in the dashboard yet: we send it on WhatsApp, so the sender can't be known now.
+    if ((target || sender) && !/^(\+?\d{10,15}|[\w.+-]{3,40}@instapay)$/i.test(sender)) {
+      return { ok: false, message: "Enter the number (or InstaPay address) you sent the deposit from." };
+    }
+  }
+
+  // The courier's own area list, so the order can ship in one click.
+  let delivery: Order["delivery"];
+  const districtId = clean(input.districtId, 40);
+  if (districtId) {
+    const { cityName, areas } = await bostaAreasFor(governorate).catch(() => ({ cityName: "", areas: [] }));
+    const picked = areas.find((a) => a.id === districtId);
+    if (picked) {
+      delivery = { bostaCityName: cityName, districtId: picked.id, districtName: picked.name };
+      area = picked.nameAr ? `${picked.name} (${picked.nameAr})` : picked.name;
+    }
+  }
   const products = await database.products.list();
 
   const lines: OrderItem[] = [];
@@ -104,7 +139,6 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
     });
   }
 
-  const settings = await getStoreSettings();
   const rules = { freeShippingThreshold: settings.freeShippingThreshold, flatShippingRate: settings.flatShippingRate, taxRate: settings.taxRate };
 
   const rawSubtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
@@ -123,10 +157,23 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
     country: "Egypt",
   };
 
-  const existing = await database.orders.list();
   let number = "";
   do number = `TU-${Math.floor(100000 + Math.random() * 900000)}`;
-  while (existing.some((o) => o.number === number));
+  while (await database.orders.get(number));
+
+  const depositAmount = method ? depositFor(total, depositPercent) : 0;
+  const deposit: OrderDeposit | undefined =
+    method && depositAmount > 0
+      ? {
+          percent: depositPercent,
+          amount: depositAmount,
+          method,
+          sender,
+          target,
+          status: "awaiting",
+        }
+      : undefined;
+  const methodLabel = method === "instapay" ? "InstaPay" : "Wallet";
 
   const now = new Date().toISOString();
   const order: Order = {
@@ -145,16 +192,30 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
     total,
     currency: "EGP",
     couponCode: couponCheck?.coupon?.code,
-    // Cash on delivery: unpaid until the courier collects it.
+    // Unpaid until we see the deposit and the courier collects the rest.
     status: "pending",
     paymentStatus: "pending",
     fulfillmentStatus: "unfulfilled",
     supplierStatus: "not_sent",
-    paymentMethod: "Cash on delivery",
+    paymentMethod: deposit ? `${deposit.percent}% deposit by ${methodLabel}, rest cash on delivery` : "Cash on delivery",
+    deposit,
+    delivery,
     shippingAddress: shipTo,
     billingAddress: shipTo,
     shippingMethod: "Delivery across Egypt",
-    timeline: [{ id: "evt-1", label: "Order placed", description: "Customer completed checkout.", actor: "customer", timestamp: now }],
+    timeline: [
+      {
+        id: "evt-1",
+        label: "Order placed",
+        description: deposit
+          ? deposit.sender
+            ? `Customer says they sent the EGP ${deposit.amount} deposit by ${methodLabel} from ${deposit.sender}.`
+            : `Customer will send the EGP ${deposit.amount} deposit by ${methodLabel}: send them the number on WhatsApp.`
+          : "Customer completed checkout.",
+        actor: "customer",
+        timestamp: now,
+      },
+    ],
     createdAt: now,
     updatedAt: now,
   };

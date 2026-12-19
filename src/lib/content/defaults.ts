@@ -98,7 +98,7 @@ export function defaultContent(): SiteContent {
       returnsNote:
         "Check your order when it arrives. If something is damaged or not what you ordered, message us on WhatsApp within 48 hours and we'll sort it out. Opened makeup and skincare can't be returned for hygiene reasons.",
       shippingLine: "Delivered across Egypt in 2–5 days.",
-      returnsLine: "Pay cash on delivery.",
+      returnsLine: "25% deposit by wallet or InstaPay, the rest cash on delivery.",
     },
     about: {
       eyebrow: "Our story",
@@ -122,7 +122,7 @@ export function defaultContent(): SiteContent {
         { q: "Where do you deliver?", a: "Anywhere in Egypt. You can also pick up from the store in Quweisna." },
         { q: "How long does delivery take?", a: "Usually 2–5 days depending on your governorate. We'll message you when your order is on its way." },
         { q: "Is shipping free?", a: "Orders over EGP 3,000 ship free. Below that, shipping is a flat EGP 60." },
-        { q: "How do I pay?", a: "Cash on delivery. We call or WhatsApp you to confirm your order before it ships, and you pay when it arrives." },
+        { q: "How do I pay?", a: "You send a 25% deposit by mobile wallet (Vodafone Cash and others) or InstaPay when you order, to the number shown at checkout. We ship as soon as it arrives, and you pay the rest in cash to the courier." },
         { q: "How do I track my order?", a: "Message us on WhatsApp with your order number and we'll tell you where it is." },
       ],
     },
@@ -132,7 +132,7 @@ export function defaultContent(): SiteContent {
         { q: "Something arrived damaged or wrong. What now?", a: "Message us on WhatsApp within 48 hours of delivery with your order number and a photo, and we'll replace it or refund you." },
         { q: "Can I return something I changed my mind about?", a: "Unopened items in their original packaging can be returned within 14 days of delivery. Message us on WhatsApp to arrange it." },
         { q: "Can I return opened makeup or skincare?", a: "No — for hygiene reasons, opened or used makeup, skincare and perfume can't be returned unless they arrived damaged." },
-        { q: "How do refunds work?", a: "Since you pay cash on delivery, we refund by Vodafone Cash, InstaPay or in the store once we receive the item back." },
+        { q: "How do refunds work?", a: "We refund by Vodafone Cash, InstaPay or in the store once we receive the item back. If we can't ship your order, we refund your deposit in full." },
       ],
     },
     contact: {
@@ -145,7 +145,7 @@ export function defaultContent(): SiteContent {
       heading: "Privacy Policy",
       updated: "Last updated September 2026",
       sections: [
-        { title: "What we collect", body: "When you order, we collect what we need to deliver it: your name, phone number, address and, if you give it, your email. You pay cash on delivery, so we never ask for card details." },
+        { title: "What we collect", body: "When you order, we collect what we need to deliver it: your name, phone number, address and, if you give it, your email. You pay a deposit by wallet or InstaPay and the rest in cash, so we never ask for card details." },
         { title: "How we use it", body: "To confirm and deliver your order and to answer your questions. We do not sell your personal information." },
         { title: "Who we share it with", body: "Only the courier who delivers your order sees your name, phone and address." },
         { title: "Your choices", body: "Message us on WhatsApp any time to see, correct or delete the information we hold about you." },
@@ -158,7 +158,7 @@ export function defaultContent(): SiteContent {
       sections: [
         { title: "Orders", body: "By placing an order, you're offering to purchase a product subject to these terms. We reserve the right to refuse or cancel any order — for example, in cases of suspected fraud or pricing errors — and will notify you if this happens." },
         { title: "Pricing", body: "All prices are listed in Egyptian pounds (EGP) and are subject to change without notice. If a product's listed price is incorrect, we'll contact you before shipping." },
-        { title: "Payment and delivery", body: "You pay cash on delivery. We confirm every order by phone or WhatsApp before shipping. See our Shipping page for delivery times and fees." },
+        { title: "Payment and delivery", body: "Each order needs a 25% deposit by mobile wallet or InstaPay; you pay the rest in cash on delivery. We ship once we receive the deposit, and refund it in full if we can't fulfil your order. See our Shipping page for delivery times and fees." },
         { title: "Returns", body: "Returns follow our Returns page: damaged or wrong items within 48 hours, unopened items within 14 days." },
         { title: "Skin & allergies", body: "Skincare and makeup can affect people differently. Please review ingredients and patch-test new products; stop use and consult a professional if irritation occurs." },
         { title: "Limitation of liability", body: "Tuana is not liable for indirect, incidental, or consequential damages arising from the use of our products or this website, to the extent permitted by law." },

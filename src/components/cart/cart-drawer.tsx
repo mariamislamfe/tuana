@@ -125,7 +125,7 @@ export function CartDrawer({ recommended, freeShippingThreshold }: { recommended
                 <span className="text-sm text-ink-2">Subtotal</span>
                 <span className="text-[17px] font-medium text-ink">{formatCurrency(subtotal)}</span>
               </div>
-              <p className="mb-4 text-[12.5px] text-ink-3">Delivery fee shown at checkout. Pay cash on delivery.</p>
+              <p className="mb-4 text-[12.5px] text-ink-3">Delivery fee shown at checkout. Small deposit by wallet or InstaPay, the rest cash on delivery.</p>
               <Button asChild size="lg" className="w-full" onClick={close}>
                 <Link href="/checkout">Checkout</Link>
               </Button>

@@ -95,6 +95,12 @@ export const supabaseDb: Db = {
       fail("select order", error);
       return (data?.data as Order) ?? null;
     },
+    findByRequestId: async (requestId) => {
+      // One small query instead of downloading every order on each checkout.
+      const { data, error } = await serviceClient().from("orders").select("data").eq("data->>requestId", requestId).limit(1);
+      fail("select order by request", error);
+      return (data?.[0]?.data as Order) ?? null;
+    },
     upsert: async (o) => {
       const { error } = await serviceClient()
         .from("orders")

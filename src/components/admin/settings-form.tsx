@@ -66,6 +66,28 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
       </section>
 
       <section className="border-t border-line pt-6">
+        <h2 className="text-[14px] font-semibold text-ink">Deposit &amp; payment number</h2>
+        <p className="mb-4 mt-1 text-[12.5px] text-ink-3">
+          Customers transfer this share of the order by wallet (Vodafone Cash…) or InstaPay to the number below. The rest is collected in cash
+          by the courier. Set 0 for plain cash on delivery.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="depositPercent">Deposit (%)</Label>
+            <Input id="depositPercent" name="depositPercent" type="number" min={0} max={100} step={1} dir="ltr" defaultValue={settings.depositPercent ?? 25} />
+          </div>
+          <div>
+            <Label htmlFor="walletNumber">Wallet number (Vodafone Cash…)</Label>
+            <Input id="walletNumber" name="walletNumber" type="tel" inputMode="tel" dir="ltr" placeholder="01012345678" maxLength={15} defaultValue={settings.walletNumber ?? ""} />
+          </div>
+          <div>
+            <Label htmlFor="instapayAddress">InstaPay number or address</Label>
+            <Input id="instapayAddress" name="instapayAddress" dir="ltr" placeholder="Same as wallet, or name@instapay" maxLength={50} defaultValue={settings.instapayAddress ?? ""} />
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-line pt-6">
         <h2 className="mb-4 text-[14px] font-semibold text-ink">Inventory</h2>
         <div className="max-w-xs">
           <Label htmlFor="lowStockThreshold">Low stock threshold (units)</Label>

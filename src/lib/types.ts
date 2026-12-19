@@ -201,6 +201,22 @@ export interface Order {
   notes?: string;
   /** Set once the order is handed to the courier (Bosta). */
   shipment?: Shipment;
+  /** Part of the total the customer transfers up front (wallet / InstaPay). The rest is cash on delivery. */
+  deposit?: OrderDeposit;
+  /** The customer's area as Bosta knows it, picked at checkout, so the order ships in one click. */
+  delivery?: { bostaCityName: string; districtId: string; districtName: string };
+}
+
+export interface OrderDeposit {
+  percent: number;
+  amount: number;
+  method: "wallet" | "instapay";
+  /** Number or InstaPay address the customer says they transferred from. */
+  sender: string;
+  /** Where they were told to send it. */
+  target: string;
+  status: "awaiting" | "confirmed";
+  confirmedAt?: string;
 }
 
 export interface Shipment {

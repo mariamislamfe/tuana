@@ -13,6 +13,12 @@ export interface StoreSettings {
   metaPixelIds: string[];
   /** TikTok Pixel IDs. Empty = no TikTok tracking. */
   tiktokPixelIds: string[];
+  /** Share of each order the customer transfers before we ship (0 = plain cash on delivery). */
+  depositPercent: number;
+  /** Mobile wallet number (Vodafone Cash, Etisalat Cash…) that receives deposits. */
+  walletNumber: string;
+  /** InstaPay number or address (name@instapay). Empty = same as the wallet number. */
+  instapayAddress: string;
 }
 
 export const defaultSettings = (): StoreSettings => ({
@@ -28,7 +34,19 @@ export const defaultSettings = (): StoreSettings => ({
   lowStockNotifications: true,
   metaPixelIds: [],
   tiktokPixelIds: [],
+  depositPercent: 25,
+  walletNumber: "",
+  instapayAddress: "",
 });
+
+/** Deposit for an order total: rounded up to a whole pound, never more than the total. */
+export function depositFor(total: number, percent: number) {
+  if (!(percent > 0)) return 0;
+  return Math.min(total, Math.ceil((total * Math.min(percent, 100)) / 100));
+}
+
+/** Where InstaPay transfers go: its own address, or the wallet number. */
+export const instapayTarget = (s: Pick<StoreSettings, "walletNumber" | "instapayAddress">) => s.instapayAddress || s.walletNumber;
 
 export const MAX_PIXEL_IDS = 5;
 
