@@ -98,10 +98,11 @@ export function Footer({ brand, footer, categories }: { brand: SiteContent["bran
         </div>
 
         <div className="mt-12 flex flex-col gap-1 border-t border-line-strong/60 pt-6 text-[12.5px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            &copy; {new Date().getFullYear()} {footer.companyName}. All rights reserved.
-            <span className="mx-2" aria-hidden>·</span>
-            <span dir="ltr">
+          <p className="flex flex-col sm:flex-row sm:items-center">
+            <span>&copy; {new Date().getFullYear()} {footer.companyName}. All rights reserved.</span>
+            <span className="mx-2 hidden sm:inline" aria-hidden>·</span>
+            {/* Kept on one line (own line on phones) so the credit never splits. */}
+            <span dir="ltr" className="whitespace-nowrap">
               Made by{" "}
               <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="-my-3 inline-block py-3 font-semibold text-ink-2 hover:text-accent">
                 Websity
