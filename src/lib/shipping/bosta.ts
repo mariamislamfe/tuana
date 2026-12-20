@@ -101,6 +101,50 @@ export async function bostaAreasFor(governorate: string): Promise<{ cityName: st
   return { cityName: city.name, areas: await bostaDistricts(city.id) };
 }
 
+/* ------------------------------------------------------------------ */
+/* Shipping price: what Bosta charges this account, per governorate   */
+/* ------------------------------------------------------------------ */
+
+const DAY = 86_400;
+
+/** Authenticated GET whose answer is cached for a day (prices and pickup address rarely change). */
+async function cachedGet<T>(path: string): Promise<T | null> {
+  const key = process.env.BOSTA_API_KEY?.trim();
+  if (!key) return null;
+  try {
+    const res = await fetch(`${BASE}${path}`, { headers: { Authorization: key }, next: { revalidate: DAY }, signal: AbortSignal.timeout(8_000) });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { success?: boolean; data?: T };
+    return json.success === false ? null : (json.data ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** The Bosta city orders are picked up from (the account's pickup address), e.g. "Monufia". */
+async function pickupCity(): Promise<string | null> {
+  const data = await cachedGet<{ list?: { isDefault?: boolean; address?: { city?: { name?: string } } }[] }>("/pickup-locations");
+  const list = data?.list ?? [];
+  return (list.find((l) => l.isDefault) ?? list[0])?.address?.city?.name ?? null;
+}
+
+/**
+ * What Bosta charges to deliver one normal-size parcel to this governorate,
+ * VAT included, rounded up to a whole pound. Null when Bosta can't be asked
+ * (no key, Bosta down): the store's fallback rate applies then.
+ */
+export async function bostaShippingFee(governorate: string): Promise<number | null> {
+  const dropOff = GOVERNORATE_TO_BOSTA[governorate];
+  const pickup = dropOff ? await pickupCity() : null;
+  if (!dropOff || !pickup) return null;
+  const q = new URLSearchParams({ dropOffCity: dropOff, pickupCity: pickup, type: "SEND", size: "Normal", cod: "0" });
+  const data = await cachedGet<{ shippingFee?: number; vat?: number }>(`/pricing/shipment/calculator?${q}`);
+  const fee = Number(data?.shippingFee);
+  if (!Number.isFinite(fee) || fee <= 0) return null;
+  const vat = Number.isFinite(Number(data?.vat)) ? Number(data?.vat) : 0.14;
+  return Math.ceil(fee * (1 + vat));
+}
+
 /** Best guess of the Bosta district from what the customer typed as their area. */
 export function guessDistrict(districts: BostaDistrict[], typed: string): string {
   const t = normalize(typed);

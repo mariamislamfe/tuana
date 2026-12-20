@@ -55,7 +55,7 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
             <Input id="freeShippingThreshold" name="freeShippingThreshold" type="number" step="0.01" defaultValue={settings.freeShippingThreshold} />
           </div>
           <div>
-            <Label htmlFor="flatShippingRate">Flat shipping rate (EGP)</Label>
+            <Label htmlFor="flatShippingRate">Backup shipping rate (EGP), used only if Bosta&apos;s price can&apos;t be loaded</Label>
             <Input id="flatShippingRate" name="flatShippingRate" type="number" step="0.01" defaultValue={settings.flatShippingRate} />
           </div>
           <div>

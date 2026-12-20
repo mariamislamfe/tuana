@@ -121,7 +121,7 @@ export function defaultContent(): SiteContent {
       items: [
         { q: "Where do you deliver?", a: "Anywhere in Egypt. You can also pick up from the store in Quweisna." },
         { q: "How long does delivery take?", a: "Usually 2–5 days depending on your governorate. We'll message you when your order is on its way." },
-        { q: "Is shipping free?", a: "Orders over EGP 3,000 ship free. Below that, shipping is a flat EGP 60." },
+        { q: "Is shipping free?", a: "Orders over EGP 3,000 ship free. Below that, you pay Bosta's delivery price for your governorate (from about EGP 117 in Cairo and Giza). You see it at checkout before you pay." },
         { q: "How do I pay?", a: "You send a 25% deposit by mobile wallet (Vodafone Cash and others) or InstaPay when you order, to the number shown at checkout. We ship as soon as it arrives, and you pay the rest in cash to the courier." },
         { q: "How do I track my order?", a: "Message us on WhatsApp with your order number and we'll tell you where it is." },
       ],

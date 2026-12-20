@@ -160,7 +160,7 @@ export function CartView({ recommended, rules }: { recommended: Product[]; rules
             )}
             <div className="flex justify-between text-ink-2">
               <span>Shipping</span>
-              <span className={cn("text-ink", totals.shipping === 0 && "text-success")}>{totals.shipping === 0 ? "Free" : formatCurrency(totals.shipping)}</span>
+              <span className={cn("text-ink", totals.shipping === 0 && "text-success")}>{totals.shipping === 0 ? "Free" : "Calculated at checkout"}</span>
             </div>
             {totals.tax > 0 && (
               <div className="flex justify-between text-ink-2">

@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { Order, OrderItem, Address, OrderDeposit } from "@/lib/types";
 import { depositFor, instapayTarget } from "@/lib/data/store-settings";
-import { bostaAreasFor } from "@/lib/shipping/bosta";
+import { bostaAreasFor, bostaShippingFee } from "@/lib/shipping/bosta";
 import { isProofId, proofExists } from "@/lib/server/payment-proofs";
 import { calculateTotals } from "./pricing";
 import { checkCoupon, findCoupon } from "./coupons-service";
@@ -29,6 +29,8 @@ export interface PlaceOrderInput {
   sender?: string;
   /** Transfer screenshot uploaded just before placing the order. */
   proofId?: string;
+  /** The total the customer saw (and based the deposit on). The order is refused if the server's differs. */
+  expectedTotal?: number;
 }
 
 /** Egypt's governorates, for the checkout dropdown and server validation. */
@@ -40,7 +42,7 @@ export const GOVERNORATES = [
 
 export type PlaceOrderResult =
   | { ok: true; order: Order; /** Product pages whose stock changed, and whether anything sold out. */ stock?: { slugs: string[]; soldOut: boolean } }
-  | { ok: false; message: string };
+  | { ok: false; message: string; /** Set when only the shipping price was out of date: the checkout shows this one. */ shipping?: number };
 
 /** Recent request ids being placed right now (same server), so two fast submits can't both pass the duplicate check. */
 const inFlight = new Set<string>();
@@ -145,7 +147,9 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
     });
   }
 
-  const rules = { freeShippingThreshold: settings.freeShippingThreshold, flatShippingRate: settings.flatShippingRate, taxRate: settings.taxRate };
+  // Shipping is Bosta's price for this governorate; the store's rate only if Bosta can't be asked.
+  const shippingRate = (await bostaShippingFee(governorate)) ?? settings.flatShippingRate;
+  const rules = { freeShippingThreshold: settings.freeShippingThreshold, flatShippingRate: shippingRate, taxRate: settings.taxRate };
 
   const rawSubtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
   const couponCheck = input.couponCode ? await checkCoupon(input.couponCode, rawSubtotal) : null;
@@ -154,6 +158,14 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
   const totals = calculateTotals(lines, couponCheck?.coupon ?? null, rules);
   const shippingCost = totals.shipping;
   const total = Math.round((totals.subtotal - totals.discount + shippingCost + totals.tax) * 100) / 100;
+  // The deposit was sent based on the total on screen: never accept an order whose total moved since.
+  if (typeof input.expectedTotal === "number" && Math.abs(input.expectedTotal - total) > 0.5) {
+    return {
+      ok: false,
+      shipping: shippingCost,
+      message: `The total is EGP ${total.toLocaleString("en-US")} (shipping to ${governorate}: ${shippingCost ? `EGP ${shippingCost}` : "free"}). We've updated it: check the deposit amount, then place your order again.`,
+    };
+  }
 
   const shipTo: Address = {
     fullName: name,

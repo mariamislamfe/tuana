@@ -34,7 +34,7 @@ export interface PlacedOrder {
   whatsapp?: string;
 }
 
-export type PlaceOrderActionResult = { ok: true; order: PlacedOrder } | { ok: false; message: string };
+export type PlaceOrderActionResult = { ok: true; order: PlacedOrder } | { ok: false; message: string; shipping?: number };
 
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderActionResult> {
   // Generous: many customers on mobile data share one IP (carrier NAT).

@@ -67,8 +67,12 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
   const requestId = useRef<string | null>(null);
   if (requestId.current == null) requestId.current = newRequestId();
 
-  const totals = calculateTotals(items, coupon, rules);
+  // Shipping depends on the governorate (Bosta's price there); unknown until one is chosen.
+  const [shipFee, setShipFee] = useState<number | null>(null);
+  const [governorateChosen, setGovernorateChosen] = useState(false);
+  const totals = calculateTotals(items, coupon, { ...rules, flatShippingRate: governorateChosen ? (shipFee ?? rules.flatShippingRate) : 0 });
   const shipping = totals.shipping;
+  const shippingPending = !governorateChosen && totals.subtotal - totals.discount < rules.freeShippingThreshold;
   const total = totals.total;
 
   // Deposit (wallet / InstaPay) now, the rest in cash to the courier.
@@ -86,14 +90,19 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
   async function loadAreas(governorate: string) {
     setDistrictId("");
     setAreas(null);
+    setGovernorateChosen(false);
+    setShipFee(null);
+    if (!governorate) return;
     setAreasLoading(true);
     try {
-      const res = await fetch(`/api/areas?governorate=${encodeURIComponent(governorate)}`);
-      const json = (await res.json()) as { areas?: Area[] };
+      const res = await fetch(`/api/delivery?governorate=${encodeURIComponent(governorate)}`);
+      const json = (await res.json()) as { areas?: Area[]; shipping?: number | null };
       setAreas(json.areas?.length ? json.areas : null);
+      setShipFee(typeof json.shipping === "number" ? json.shipping : null);
     } catch {
       setAreas(null);
     } finally {
+      setGovernorateChosen(true);
       setAreasLoading(false);
     }
   }
@@ -183,12 +192,14 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
         paymentMethod: hasDeposit && method ? method : undefined,
         sender: String(form.get("sender") ?? ""),
         proofId: proof?.id,
+        expectedTotal: total,
       });
     } catch {
       result = { ok: false, message: "Check your connection and try again." };
     }
 
     if (!result.ok) {
+      if (typeof result.shipping === "number") setShipFee(result.shipping);
       setPlacing(false);
       toast({ title: "We couldn't place your order", description: result.message, variant: "danger" });
       return;
@@ -476,7 +487,9 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
             )}
             <div className="flex justify-between text-ink-2">
               <span>Shipping</span>
-              <span className="text-ink">{shipping === 0 ? "Free" : formatCurrency(shipping)}</span>
+              <span className="text-ink">
+                {shippingPending ? (areasLoading ? "…" : "Choose your governorate") : shipping === 0 ? "Free" : formatCurrency(shipping)}
+              </span>
             </div>
             {totals.tax > 0 && (
               <div className="flex justify-between text-ink-2">
