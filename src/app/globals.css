@@ -409,3 +409,16 @@ body {
 }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/*
+ * Phones: iOS Safari zooms the page into any field whose text is under 16px
+ * and leaves it zoomed. 16px on small screens stops that without blocking
+ * pinch-zoom. Unlayered, so it wins over text-sm utilities on fields.
+ */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
