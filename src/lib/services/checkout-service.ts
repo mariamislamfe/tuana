@@ -33,11 +33,11 @@ export interface PlaceOrderInput {
   expectedTotal?: number;
 }
 
-/** Egypt's governorates, for the checkout dropdown and server validation. */
+/** Governorates Bosta delivers to (not North Sinai), for the checkout dropdown and server validation. */
 export const GOVERNORATES = [
   "Cairo", "Giza", "Alexandria", "Qalyubia", "Monufia", "Gharbia", "Dakahlia", "Sharqia", "Kafr El Sheikh", "Beheira",
   "Damietta", "Port Said", "Ismailia", "Suez", "Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag", "Qena", "Luxor",
-  "Aswan", "Red Sea", "New Valley", "Matrouh", "North Sinai", "South Sinai",
+  "Aswan", "Red Sea", "New Valley", "Matrouh", "South Sinai",
 ] as const;
 
 export type PlaceOrderResult =

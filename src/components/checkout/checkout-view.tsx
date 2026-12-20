@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 const GOVERNORATES = [
   "Cairo", "Giza", "Alexandria", "Qalyubia", "Monufia", "Gharbia", "Dakahlia", "Sharqia", "Kafr El Sheikh", "Beheira",
   "Damietta", "Port Said", "Ismailia", "Suez", "Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag", "Qena", "Luxor",
-  "Aswan", "Red Sea", "New Valley", "Matrouh", "North Sinai", "South Sinai",
+  "Aswan", "Red Sea", "New Valley", "Matrouh", "South Sinai",
 ];
 
 /** Phone screenshots can be several MB: shrink them in the browser before sending. */
