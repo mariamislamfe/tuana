@@ -36,7 +36,7 @@ export const GOVERNORATES = [
 ] as const;
 
 export type PlaceOrderResult =
-  | { ok: true; order: Order }
+  | { ok: true; order: Order; /** Product pages whose stock changed, and whether anything sold out. */ stock?: { slugs: string[]; soldOut: boolean } }
   | { ok: false; message: string };
 
 /** Recent request ids being placed right now (same server), so two fast submits can't both pass the duplicate check. */
@@ -223,15 +223,14 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
   await database.orders.upsert(order);
 
   // Reserve stock.
+  const stock = { slugs: [] as string[], soldOut: false };
   for (const [productId, variants] of stockChanges) {
     const product = products.find((p) => p.id === productId)!;
     const updatedVariants = product.variants.map((v) => ({ ...v, inventory: v.inventory - (variants.get(v.id) ?? 0) }));
-    await database.products.upsert({
-      ...product,
-      variants: updatedVariants,
-      totalInventory: updatedVariants.reduce((s, v) => s + v.inventory, 0),
-      updatedAt: now,
-    });
+    const totalInventory = updatedVariants.reduce((s, v) => s + v.inventory, 0);
+    await database.products.upsert({ ...product, variants: updatedVariants, totalInventory, updatedAt: now });
+    stock.slugs.push(product.slug);
+    if (updatedVariants.some((v) => v.inventory <= 0 && (variants.get(v.id) ?? 0) > 0)) stock.soldOut = true;
   }
 
   if (couponCheck?.coupon) {
@@ -239,5 +238,5 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
     if (coupon) await database.coupons.upsert({ ...coupon, usedCount: coupon.usedCount + 1 });
   }
 
-  return { ok: true, order };
+  return { ok: true, order, stock };
 }

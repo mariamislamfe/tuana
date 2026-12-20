@@ -207,8 +207,8 @@ async function rejectOnce(orderId: string): Promise<ShipActionState> {
   order.timeline = [...order.timeline, event("Order rejected", "Cancelled from the dashboard. Stock returned.")];
   order.updatedAt = now;
   await saveOrder(order);
-  revalidatePath(`/admin/orders/${order.id}`);
-  revalidatePath("/admin/orders");
+  // Returned stock can bring a sold-out box back on the storefront.
+  revalidatePath("/", "layout");
   return { ok: true, message: "Order cancelled and stock returned." };
 }
 

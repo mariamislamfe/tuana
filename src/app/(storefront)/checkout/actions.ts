@@ -36,6 +36,9 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
   if (!result.ok) return result;
 
   revalidatePath("/admin", "layout");
+  // Product pages are static: refresh the ones whose stock changed, and every page when something sells out.
+  if (result.stock?.soldOut) revalidatePath("/", "layout");
+  else for (const slug of result.stock?.slugs ?? []) revalidatePath(`/product/${slug}`);
   const o = result.order;
   const whatsapp = o.deposit ? (await getSiteContent().catch(() => null))?.brand.whatsapp : undefined;
   return {
