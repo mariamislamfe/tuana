@@ -215,6 +215,8 @@ export interface OrderDeposit {
   sender: string;
   /** Where they were told to send it. */
   target: string;
+  /** Transfer screenshot (private storage id), shown only in the dashboard. */
+  proof?: string;
   status: "awaiting" | "confirmed";
   confirmedAt?: string;
 }

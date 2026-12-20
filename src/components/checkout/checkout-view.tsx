@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextImage from "next/image";
 import Link from "next/link";
-import { Banknote, Copy, MessageCircle, Smartphone, Zap } from "lucide-react";
+import { Banknote, CheckCircle2, Copy, ImageUp, MessageCircle, Smartphone, Zap } from "lucide-react";
 import { useCartStore } from "@/lib/store/cart-store";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { calculateTotals, type PricingRules } from "@/lib/services/pricing";
-import { placeOrderAction } from "@/app/(storefront)/checkout/actions";
+import { placeOrderAction, uploadPaymentProofAction } from "@/app/(storefront)/checkout/actions";
 import { toast } from "@/lib/store/toast-store";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/tracking";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -23,6 +23,24 @@ const GOVERNORATES = [
   "Damietta", "Port Said", "Ismailia", "Suez", "Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag", "Qena", "Luxor",
   "Aswan", "Red Sea", "New Valley", "Matrouh", "North Sinai", "South Sinai",
 ];
+
+/** Phone screenshots can be several MB: shrink them in the browser before sending. */
+async function shrinkScreenshot(file: File): Promise<Blob> {
+  if (file.size < 700_000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
 
 function newRequestId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -80,6 +98,34 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
     }
   }
 
+  // Transfer screenshot: uploaded as soon as it's picked, then sent with the order as an id.
+  const [proof, setProof] = useState<{ id: string; preview: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [proofError, setProofError] = useState("");
+
+  async function pickProof(file: File | undefined) {
+    if (!file) return;
+    setProofError("");
+    if (!file.type.startsWith("image/")) {
+      setProofError("Upload a screenshot (an image).");
+      return;
+    }
+    setUploading(true);
+    try {
+      const data = new FormData();
+      data.set("file", new File([await shrinkScreenshot(file)], "transfer.jpg", { type: "image/jpeg" }));
+      const r = await uploadPaymentProofAction(data);
+      if (r.ok) {
+        if (proof) URL.revokeObjectURL(proof.preview);
+        setProof({ id: r.id, preview: URL.createObjectURL(file) });
+      } else setProofError(r.message);
+    } catch {
+      setProofError("Couldn't upload the screenshot. Check your connection and try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function copyTarget() {
     try {
       await navigator.clipboard.writeText(target);
@@ -112,6 +158,11 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
       toast({ title: "Choose how you'll send the deposit", description: "Wallet (Vodafone Cash…) or InstaPay.", variant: "danger" });
       return;
     }
+    if (hasDeposit && target && !proof) {
+      toast({ title: "Upload your transfer screenshot", description: uploading ? "It's still uploading, one moment." : "Send the deposit, then add a screenshot of the transfer.", variant: "danger" });
+      document.getElementById("proof")?.focus();
+      return;
+    }
     const form = new FormData(formEl);
     setPlacing(true);
 
@@ -131,6 +182,7 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
         districtId: String(form.get("districtId") ?? ""),
         paymentMethod: hasDeposit && method ? method : undefined,
         sender: String(form.get("sender") ?? ""),
+        proofId: proof?.id,
       });
     } catch {
       result = { ok: false, message: "Check your connection and try again." };
@@ -318,11 +370,51 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
                           </button>
                         </div>
                         <div className="mt-4">
-                          <Label htmlFor="sender">{method === "instapay" ? "Your InstaPay number or address" : "The wallet number you sent from"}</Label>
+                          <Label htmlFor="proof">Screenshot of the transfer</Label>
+                          <label
+                            className={cn(
+                              "flex min-h-14 cursor-pointer items-center gap-3 rounded-sm border border-dashed px-4 py-3 text-[13px] transition-colors focus-within:border-ink",
+                              proof ? "border-success bg-success/5" : proofError ? "border-danger" : "border-line-strong hover:border-ink"
+                            )}
+                          >
+                            {proof ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- local preview of the customer's own file
+                              <img src={proof.preview} alt="Your transfer screenshot" className="h-12 w-12 shrink-0 rounded-xs object-cover" />
+                            ) : (
+                              <ImageUp className="h-5 w-5 shrink-0 text-ink-2" />
+                            )}
+                            <span className="min-w-0 flex-1">
+                              {uploading ? (
+                                <span className="text-ink-2">Uploading…</span>
+                              ) : proof ? (
+                                <span className="flex items-center gap-1.5 font-medium text-success">
+                                  <CheckCircle2 className="h-4 w-4" /> Screenshot added. Tap to change it.
+                                </span>
+                              ) : (
+                                <span className="text-ink-2">Tap to add the screenshot from your wallet or bank app</span>
+                              )}
+                            </span>
+                            <input
+                              id="proof"
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              disabled={uploading}
+                              onChange={(e) => {
+                                pickProof(e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {proofError && <p role="alert" className="mt-1.5 text-[12.5px] text-danger">{proofError}</p>}
+                        </div>
+                        <div className="mt-4">
+                          <Label htmlFor="sender">
+                            {method === "instapay" ? "Your InstaPay number or address" : "The wallet number you sent from"} (optional)
+                          </Label>
                           <Input
                             id="sender"
                             name="sender"
-                            required
                             dir="ltr"
                             inputMode={method === "wallet" ? "tel" : "text"}
                             maxLength={60}
@@ -411,7 +503,7 @@ export function CheckoutView({ rules, brandName, deposit: depositConfig }: { rul
             </div>
           )}
 
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={placing}>
+          <Button type="submit" size="lg" className="mt-5 w-full" disabled={placing || uploading}>
             {placing ? "Placing your order..." : `Place order · ${formatCurrency(total)}`}
           </Button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">

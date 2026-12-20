@@ -60,7 +60,7 @@ export function BostaShipmentCard(props: BostaCardProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {props.deposit && <DepositInfo deposit={props.deposit} total={props.order.total} />}
+        {props.deposit && <DepositInfo orderId={props.order.id} deposit={props.deposit} total={props.order.total} />}
         {props.shipment ? (
           <Tracking orderId={props.order.id} shipment={props.shipment} />
         ) : !props.connected ? (
@@ -93,7 +93,7 @@ function NotConnected() {
   );
 }
 
-function DepositInfo({ deposit, total }: { deposit: OrderDeposit; total: number }) {
+function DepositInfo({ orderId, deposit, total }: { orderId: string; deposit: OrderDeposit; total: number }) {
   const confirmed = deposit.status === "confirmed";
   return (
     <div className={`mb-4 rounded-sm px-3.5 py-3 text-[13px] ${confirmed ? "bg-success/10" : "bg-warning/10"}`}>
@@ -105,9 +105,11 @@ function DepositInfo({ deposit, total }: { deposit: OrderDeposit; total: number 
           {deposit.percent}% deposit: <strong dir="ltr" className="text-ink">{formatCurrency(deposit.amount)}</strong> by{" "}
           {deposit.method === "instapay" ? "InstaPay" : "wallet"}
         </span>
-        <span>
-          From: <span dir="ltr" className="font-medium text-ink">{deposit.sender || "— (number sent on WhatsApp)"}</span>
-        </span>
+        {deposit.sender && (
+          <span>
+            From: <span dir="ltr" className="font-medium text-ink">{deposit.sender}</span>
+          </span>
+        )}
         {deposit.target && (
           <span>
             To: <span dir="ltr">{deposit.target}</span>
@@ -117,6 +119,15 @@ function DepositInfo({ deposit, total }: { deposit: OrderDeposit; total: number 
           Courier collects: <span dir="ltr">{formatCurrency(Math.max(0, total - deposit.amount))}</span>
         </span>
       </div>
+      {deposit.proof ? (
+        <a href={`/admin/orders/${orderId}/proof`} target="_blank" rel="noopener noreferrer" className="mt-3 block w-fit">
+          {/* eslint-disable-next-line @next/next/no-img-element -- private, admin-only image */}
+          <img src={`/admin/orders/${orderId}/proof`} alt="Transfer screenshot" className="max-h-56 rounded-xs border border-line object-contain" />
+          <span className="mt-1 block text-[12px] font-medium text-ink-2 underline">Open the transfer screenshot</span>
+        </a>
+      ) : (
+        <p className="mt-2 text-[12px] text-ink-3">No screenshot uploaded. Ask the customer on WhatsApp.</p>
+      )}
     </div>
   );
 }

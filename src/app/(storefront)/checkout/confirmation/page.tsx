@@ -83,12 +83,12 @@ export default function ConfirmationPage() {
           </p>
           {order.whatsapp && (
             <a
-              href={whatsappHref(order.whatsapp, `Hi! Here is the deposit screenshot for order ${order.number}.`)}
+              href={whatsappHref(order.whatsapp, `Hi! About my order ${order.number}.`)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#25d366] px-5 text-[13.5px] font-medium text-white"
             >
-              <WhatsAppIcon className="h-4 w-4" /> Send the transfer screenshot
+              <WhatsAppIcon className="h-4 w-4" /> Questions? WhatsApp us
             </a>
           )}
         </div>

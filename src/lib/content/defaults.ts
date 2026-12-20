@@ -68,7 +68,7 @@ export function defaultContent(): SiteContent {
         eyebrow: "The Tuana box",
         heading: "Packed in pink, tied with a bow.",
         body: "Whether it's a treat for you or a surprise for your best friend, every order leaves the store in our pink box — so it feels like a gift the second it arrives.",
-        image: "/products/box-perfume-1.webp",
+        image: "https://ahnncxaalmjkhissbudl.supabase.co/storage/v1/object/public/media/boxes/box-2000-beauty-queen-mxvyi4v4.webp",
         button: { label: "Shop the boxes", href: "/category/boxes" },
       },
       newArrivals: { eyebrow: "Just landed", heading: "New in store" },

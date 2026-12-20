@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { Order, OrderItem, Address, OrderDeposit } from "@/lib/types";
 import { depositFor, instapayTarget } from "@/lib/data/store-settings";
 import { bostaAreasFor } from "@/lib/shipping/bosta";
+import { isProofId, proofExists } from "@/lib/server/payment-proofs";
 import { calculateTotals } from "./pricing";
 import { checkCoupon, findCoupon } from "./coupons-service";
 import { getStoreSettings } from "./settings-service";
@@ -26,6 +27,8 @@ export interface PlaceOrderInput {
   paymentMethod?: "wallet" | "instapay";
   /** Number / InstaPay address the deposit was sent from. */
   sender?: string;
+  /** Transfer screenshot uploaded just before placing the order. */
+  proofId?: string;
 }
 
 /** Egypt's governorates, for the checkout dropdown and server validation. */
@@ -92,9 +95,12 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
   const target = method === "instapay" ? instapayTarget(settings) : settings.walletNumber || instapayTarget(settings);
   if (depositPercent > 0) {
     if (!method) return { ok: false, message: "Choose how you'll send the deposit: wallet or InstaPay." };
-    // No number set in the dashboard yet: we send it on WhatsApp, so the sender can't be known now.
-    if ((target || sender) && !/^(\+?\d{10,15}|[\w.+-]{3,40}@instapay)$/i.test(sender)) {
-      return { ok: false, message: "Enter the number (or InstaPay address) you sent the deposit from." };
+    if (sender && !/^(\+?\d{10,15}|[\w.+-]{3,40}@instapay)$/i.test(sender)) {
+      return { ok: false, message: "Enter the number (or InstaPay address) you sent the deposit from, or leave it empty." };
+    }
+    // No number set in the dashboard yet: we send it on WhatsApp, so there's nothing to prove yet.
+    if (target && !(isProofId(input.proofId) && (await proofExists(input.proofId)))) {
+      return { ok: false, message: "Upload a screenshot of your transfer." };
     }
   }
 
@@ -170,6 +176,7 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
           method,
           sender,
           target,
+          proof: isProofId(input.proofId) ? input.proofId : undefined,
           status: "awaiting",
         }
       : undefined;
@@ -208,8 +215,8 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
         id: "evt-1",
         label: "Order placed",
         description: deposit
-          ? deposit.sender
-            ? `Customer says they sent the EGP ${deposit.amount} deposit by ${methodLabel} from ${deposit.sender}.`
+          ? deposit.proof || deposit.sender
+            ? `Customer sent the EGP ${deposit.amount} deposit by ${methodLabel}${deposit.sender ? ` from ${deposit.sender}` : ""}${deposit.proof ? " and uploaded the transfer screenshot" : ""}.`
             : `Customer will send the EGP ${deposit.amount} deposit by ${methodLabel}: send them the number on WhatsApp.`
           : "Customer completed checkout.",
         actor: "customer",

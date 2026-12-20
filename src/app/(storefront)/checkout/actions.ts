@@ -6,6 +6,17 @@ import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { placeOrder, type PlaceOrderInput } from "@/lib/services/checkout-service";
 import { getSiteContent } from "@/lib/content/site-content";
+import { MAX_PROOF_BYTES, saveProof } from "@/lib/server/payment-proofs";
+
+/** Transfer screenshot, uploaded as soon as the customer picks it (before placing the order). */
+export async function uploadPaymentProofAction(formData: FormData): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const limited = rateLimit(`proof:${await clientIp()}`, 30, 10 * 60 * 1000);
+  if (!limited.ok) return { ok: false, message: `Too many uploads. Try again in ${limited.retryInMin} minutes.` };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a screenshot to upload." };
+  if (file.size > MAX_PROOF_BYTES) return { ok: false, message: "The screenshot is larger than 10MB." };
+  return saveProof(Buffer.from(await file.arrayBuffer()));
+}
 
 export interface PlacedOrder {
   number: string;
