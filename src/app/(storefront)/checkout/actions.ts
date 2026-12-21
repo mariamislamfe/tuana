@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyNewOrder } from "@/lib/server/order-notifications";
 
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { getCurrentUser } from "@/lib/auth/current-user";
@@ -47,6 +49,8 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
   if (!result.ok) return result;
 
   revalidatePath("/admin", "layout");
+  // Tell the admins' phones, after the customer already has their answer.
+  if (!result.replayed) after(() => notifyNewOrder(result.order).catch((e) => console.error("[push] order notification", e)));
   // Product pages are static: refresh the ones whose stock changed, and every page when something sells out.
   if (result.stock?.soldOut) revalidatePath("/", "layout");
   else for (const slug of result.stock?.slugs ?? []) revalidatePath(`/product/${slug}`);

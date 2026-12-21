@@ -4,7 +4,7 @@ import type { Product, Category, Coupon, Order } from "@/lib/types";
 import type { SiteContent } from "@/lib/content/types";
 import { defaultSettings, type StoreSettings } from "@/lib/data/store-settings";
 import { supabaseEnv } from "./env";
-import type { Db } from "./types";
+import type { Db, PushState } from "./types";
 
 /**
  * Service-role client: server-only, bypasses RLS. Every caller (server
@@ -82,6 +82,11 @@ export const supabaseDb: Db = {
   settings: {
     get: async () => ({ ...defaultSettings(), ...((await getDoc<StoreSettings>("store")) ?? {}) }),
     save: (s) => saveDoc("store", s),
+  },
+  // Key "push" is readable only with the service key (the public policy covers "content" alone).
+  push: {
+    get: async () => ({ subscriptions: [], ...((await getDoc<PushState>("push")) ?? {}) }),
+    save: (state) => saveDoc("push", state),
   },
   content: {
     get: async () => (await getDoc<Partial<SiteContent>>("content")) ?? {},

@@ -7,13 +7,17 @@ import { SettingsForm } from "@/components/admin/settings-form";
 import { ChangePasswordForm } from "@/components/admin/change-password-form";
 import { requireAdminPage } from "@/lib/auth/require-admin";
 import { DatabaseCard } from "@/components/admin/database-card";
+import { OrderNotificationsCard } from "@/components/admin/order-notifications-card";
 import { db } from "@/lib/db";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Settings — Admin" };
 
-export default async function AdminSettingsPage() {
+const TABS = ["general", "notifications", "team", "security"];
+
+export default async function AdminSettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const me = await requireAdminPage();
   const [storeSettings, team] = await Promise.all([getStoreSettings(), listTeam()]);
   return (
@@ -23,9 +27,10 @@ export default async function AdminSettingsPage() {
         <p className="mt-0.5 text-[13px] text-ink-3">Store configuration, team access, and security.</p>
       </div>
 
-      <Tabs defaultValue="general">
+      <Tabs defaultValue={tab && TABS.includes(tab) ? tab : "general"}>
         <TabsList>
           <TabsTrigger value="general">Store</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="team">Admin Users</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
@@ -33,6 +38,10 @@ export default async function AdminSettingsPage() {
         <TabsContent value="general" className="max-w-2xl pt-7">
           <SettingsForm settings={storeSettings} />
           <div className="mt-8"><DatabaseCard kind={db().kind} /></div>
+        </TabsContent>
+
+        <TabsContent value="notifications" className="max-w-2xl pt-7">
+          <OrderNotificationsCard />
         </TabsContent>
 
         <TabsContent value="team" className="max-w-2xl pt-7">

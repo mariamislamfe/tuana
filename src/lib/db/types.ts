@@ -1,5 +1,19 @@
 import type { Product, Category, Coupon, Order } from "@/lib/types";
 import type { StoreSettings } from "@/lib/data/store-settings";
+
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  /** Who turned it on, and on what device, for the settings list. */
+  adminId: string;
+  label: string;
+  createdAt: string;
+}
+
+export interface PushState {
+  vapid?: { publicKey: string; privateKey: string };
+  subscriptions: PushSubscriptionRecord[];
+}
 import type { SiteContent } from "@/lib/content/types";
 
 /**
@@ -28,6 +42,11 @@ export interface Db {
   settings: {
     get(): Promise<StoreSettings>;
     save(settings: StoreSettings): Promise<void>;
+  };
+  /** Order notifications: the server's push keys and the admins' phones that turned them on. Never public. */
+  push: {
+    get(): Promise<PushState>;
+    save(state: PushState): Promise<void>;
   };
   content: {
     get(): Promise<Partial<SiteContent>>;

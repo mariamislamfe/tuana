@@ -41,7 +41,14 @@ export const GOVERNORATES = [
 ] as const;
 
 export type PlaceOrderResult =
-  | { ok: true; order: Order; /** Product pages whose stock changed, and whether anything sold out. */ stock?: { slugs: string[]; soldOut: boolean } }
+  | {
+      ok: true;
+      order: Order;
+      /** Product pages whose stock changed, and whether anything sold out. */
+      stock?: { slugs: string[]; soldOut: boolean };
+      /** A retry of an order already placed (double click): nothing new happened. */
+      replayed?: boolean;
+    }
   | { ok: false; message: string; /** Set when only the shipping price was out of date: the checkout shows this one. */ shipping?: number };
 
 /** Recent request ids being placed right now (same server), so two fast submits can't both pass the duplicate check. */
@@ -86,7 +93,7 @@ async function placeOrderOnce(input: PlaceOrderInput, requestId: string, custome
 
   // Same checkout attempt sent twice (double click, slow network retry): hand back the first order.
   const previous = await database.orders.findByRequestId(requestId);
-  if (previous) return { ok: true, order: previous };
+  if (previous) return { ok: true, order: previous, replayed: true };
 
   const settings = await getStoreSettings();
 

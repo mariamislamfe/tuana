@@ -7,7 +7,7 @@ import { seedCategories } from "@/lib/data/categories";
 import { seedCoupons } from "@/lib/data/coupons";
 import { defaultSettings, type StoreSettings } from "@/lib/data/store-settings";
 import { generateMockOrders } from "@/lib/data/orders";
-import type { Db } from "./types";
+import type { Db, PushState } from "./types";
 
 /** Local demo storage: JSON files in `data/`, seeded from `lib/data/*`. */
 const products = persistedStore<Product[]>("products", 2, seedProducts);
@@ -15,6 +15,7 @@ const categories = persistedStore<Category[]>("categories", 4, seedCategories);
 const coupons = persistedStore<Coupon[]>("coupons", 1, seedCoupons);
 const settings = persistedStore<StoreSettings>("store-settings", 1, defaultSettings);
 const content = persistedStore<Partial<SiteContent>>("site-content", 1, () => ({}));
+const push = persistedStore<PushState>("push", 1, () => ({ subscriptions: [] }));
 const orders = persistedStore<Order[]>("orders", 2, () => generateMockOrders(seedProducts()));
 
 type Store<T> = { get(): T[]; save(): void };
@@ -62,6 +63,13 @@ export const fileDb: Db = {
     save: async (s) => {
       Object.assign(settings.get(), s);
       settings.save();
+    },
+  },
+  push: {
+    get: async () => structuredClone(push.get()),
+    save: async (state) => {
+      Object.assign(push.get(), state);
+      push.save();
     },
   },
   content: {
